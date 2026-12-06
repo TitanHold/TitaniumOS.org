@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Building from Source — TitaniumOS</title>
+  <meta name="description" content="Step-by-step reproducible build guide for TitaniumOS (amd64-titanium) using ChromiumOS repo manifests, offline signing keys, and Offutt release publishing.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="stylesheet" href="assets/css/titanium.css">
+  <script src="assets/js/site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img class="brand-mark" src="assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
+        <span>TitaniumOS</span>
+      </a>
+
+      <div class="header-controls">
+        <nav class="site-nav" id="primary-nav" aria-label="Primary navigation">
+          <a href="index.html">Overview</a>
+          <a href="features.html">Features</a>
+          <a href="offutt.html">Offutt</a>
+          <a href="install.html">Install</a>
+          <a href="build.html" aria-current="page">Build</a>
+          <a href="faq.html">FAQ</a>
+        </nav>
+        <button type="button" class="btn-icon" id="theme-toggle">Dark theme</button>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="primary-nav" aria-expanded="false">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-header">
+      <div class="container">
+        <p class="eyebrow">Reproducible Build Pipeline · amd64-titanium</p>
+        <h1>Building TitaniumOS from Source</h1>
+        <p class="lead">
+          TitaniumOS layers cleanly onto an upstream ChromiumOS checkout via <code>manifests/local_manifest.xml</code>,
+          generating owner-signed verified images and Offutt OTA payloads.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Build Host Prerequisites</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>Host Environment</h3>
+            <p>Ubuntu 22.04 or 24.04 x86_64 with at least 32 GB RAM and 200 GB NVMe storage for the ChromiumOS chroot and Chromium LTO/CFI build.</p>
+          </div>
+          <div class="card">
+            <h3>Tooling</h3>
+            <p>ChromiumOS <code>depot_tools</code> (<code>repo</code>, <code>cros_sdk</code>), <code>openssl</code> 3.x, Python 3.12+, and <code>offutt-ctl</code> compiled from <code>adpaolucci/Offutt</code>.</p>
+          </div>
+          <div class="card">
+            <h3>Offline Key Storage</h3>
+            <p>Private signing keys (<code>PK</code>/<code>KEK</code>/<code>db</code>, <code>vboot</code>, RSA-4096, Ed25519) should be generated and kept on an air-gapped signing host.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Build &amp; Release Walkthrough</h2>
+        </div>
+
+        <h3>1. Initialize ChromiumOS Checkout with TitaniumOS Local Manifest</h3>
+        <div class="code-block">
+          <div class="code-header">
+            <span>repo init &amp; sync</span>
+            <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+          </div>
+          <pre><code>mkdir -p chromiumos &amp;&amp; cd chromiumos
+repo init -u https://chromium.googlesource.com/chromiumos/manifest -b stable
+mkdir -p .repo/local_manifests
+curl -fsSL https://raw.githubusercontent.com/adpaolucci/TitaniumOS/main/manifests/local_manifest.xml \
+  -o .repo/local_manifests/titaniumos.xml
+repo sync -j"$(nproc)"</code></pre>
+        </div>
+
+        <h3>2. Generate Owner Signing Keys</h3>
+        <p>
+          <code>generate-keys.sh</code> generates RSA-4096 UEFI Secure Boot keys (<code>PK</code>, <code>KEK</code>, <code>db</code>),
+          ChromiumOS <code>vboot</code> keys, and Offutt Ed25519 + RSA-4096 OTA keys under <code>umask 077</code>.
+        </p>
+        <div class="code-block">
+          <div class="code-header">
+            <span>Generate offline signing hierarchy</span>
+            <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+          </div>
+          <pre><code>./src/overlays/overlay-amd64-titanium-repo/scripts/generate-keys.sh \
+  --out-dir ./titaniumos-keys \
+  --bits 4096</code></pre>
+        </div>
+
+        <h3>3. Build Verified Image &amp; Publish to Offutt</h3>
+        <p>
+          <code>build-image.sh</code> links <code>overlay-amd64-titanium</code>, applies the patch series in <code>SERIES</code>,
+          embeds only public verification keys into <code>/usr/share/update_engine/</code>, and enforces
+          <code>--enable_rootfs_verification</code>.
+        </p>
+        <div class="code-block">
+          <div class="code-header">
+            <span>Build amd64-titanium base image and publish OTA payload</span>
+            <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+          </div>
+          <pre><code>./src/overlays/overlay-amd64-titanium-repo/scripts/build-image.sh \
+  --cros-root "$(pwd)" \
+  --keys-dir ./titaniumos-keys \
+  --version 2026.12.05.0 \
+  --channel stable \
+  --catalog /var/lib/offutt/catalog.json \
+  --storage-dir /var/lib/offutt/payloads</code></pre>
+        </div>
+
+        <h3>4. Run Automated Compliance Verification</h3>
+        <div class="code-block">
+          <div class="code-header">
+            <span>Verify overlay policies, Kconfig, manifest, and firewall rules</span>
+            <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+          </div>
+          <pre><code>python3 src/overlays/overlay-amd64-titanium-repo/scripts/verify-repo.py</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>TitaniumOS</strong>
+        <p>Security-hardened, de-Googled ChromiumOS fork (<code>amd64-titanium</code>). MIT License &copy; 2026 Andrew D. Paolucci.</p>
+      </div>
+      <div>
+        <strong>Documentation</strong>
+        <ul class="footer-links">
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="features.html">Security Features</a></li>
+          <li><a href="offutt.html">Offutt Update Server</a></li>
+          <li><a href="install.html">Installation &amp; Verification</a></li>
+          <li><a href="faq.html">FAQ &amp; Threat Model</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Source Repositories</strong>
+        <ul class="footer-links">
+          <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
+          <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
+          <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+  <div id="copy-status" class="sr-only" aria-live="polite"></div>
+</body>
+</html>

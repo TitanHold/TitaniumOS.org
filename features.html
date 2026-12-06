@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security Architecture &amp; Features — TitaniumOS</title>
+  <meta name="description" content="Detailed technical specification of TitaniumOS hardening: de-Googled local accounts, Linux 6.6 KSPP kernel hardening, hardened_malloc, Vanadium browser policy, and crosvm isolation.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="stylesheet" href="assets/css/titanium.css">
+  <script src="assets/js/site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img class="brand-mark" src="assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
+        <span>TitaniumOS</span>
+      </a>
+
+      <div class="header-controls">
+        <nav class="site-nav" id="primary-nav" aria-label="Primary navigation">
+          <a href="index.html">Overview</a>
+          <a href="features.html" aria-current="page">Features</a>
+          <a href="offutt.html">Offutt</a>
+          <a href="install.html">Install</a>
+          <a href="build.html">Build</a>
+          <a href="faq.html">FAQ</a>
+        </nav>
+        <button type="button" class="btn-icon" id="theme-toggle">Dark theme</button>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="primary-nav" aria-expanded="false">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-header">
+      <div class="container">
+        <p class="eyebrow">Technical Specification</p>
+        <h1>Security Features &amp; Hardening Architecture</h1>
+        <p class="lead">
+          Every TitaniumOS control maps directly to concrete configuration inside <code>overlay-amd64-titanium</code>,
+          <code>kernel/configs/titaniumos-amd64-hardening.config</code>, and <code>gn/chromium-titanium.args</code>.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="pillar-degoogling">
+      <div class="container">
+        <div class="section-head">
+          <span class="meta-tag">Pillar 01</span>
+          <h2>De-Googled Identity &amp; Zero Telemetry</h2>
+          <p class="section-sub">
+            Removes mandatory cloud authentication, behavioral telemetry, RLZ brand tracking, and Google Omaha dependencies.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Offline Local Cryptohome Accounts</h3>
+            <p>
+              During OOBE, <code>login_manager</code> passes <code>--disable-gaia-services</code>, <code>--oobe-skip-to-login</code>,
+              and <code>--enable-local-account-creation</code> while <code>cryptohome</code> disables Gaia escrow factors and binds
+              user vaults strictly to local passphrases and TPM 2.0 PCR measurements.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Stripped Telemetry &amp; Crash Uploaders</h3>
+            <p>
+              Portage profile <code>package.mask</code> blocks <code>chromeos-base/crash-reporter</code>,
+              <code>google-breakpad</code>, <code>rlz</code>, and <code>feedback</code>. The ChromiumOS build profile enforces
+              <code>-metrics_uploader -rlz -crash_reporting -google_apis</code> globally.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pillar-kernel">
+      <div class="container">
+        <div class="section-head">
+          <span class="meta-tag">Pillar 02</span>
+          <h2>Kernel, Verified Boot, &amp; Memory Safety</h2>
+          <p class="section-sub">
+            Eliminates whole classes of memory corruption, DMA tampering, and privilege escalation in kernel and core daemons.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Linux 6.6 LTS KSPP + GrapheneOS Fragment</h3>
+            <ul class="clean-list">
+              <li><code>CONFIG_CFI_CLANG=y</code> (with <code>CONFIG_CFI_PERMISSIVE</code> disabled)</li>
+              <li><code>CONFIG_LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY=y</code> &amp; <code>CONFIG_MODULE_SIG_FORCE=y</code></li>
+              <li><code>CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y</code> &amp; <code>CONFIG_INIT_ON_FREE_DEFAULT_ON=y</code></li>
+              <li><code>CONFIG_SLAB_FREELIST_RANDOM=y</code>, <code>SLAB_FREELIST_HARDENED=y</code>, <code>SHUFFLE_PAGE_ALLOCATOR=y</code>, <code>KFENCE=y</code></li>
+              <li><code>CONFIG_INTEL_IOMMU_DEFAULT_ON=y</code> &amp; <code>CONFIG_AMD_IOMMU=y</code> with <code>efi=disable_early_pci_dma</code></li>
+              <li>Disabled attack surface: <code>io_uring</code>, <code>userfaultfd</code>, <code>kexec</code>, <code>hibernation</code>, <code>/dev/mem</code>, <code>vsyscall=none</code></li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Userspace Allocators &amp; Toolchain Hardening</h3>
+            <ul class="clean-list">
+              <li><strong>Toolchain CFLAGS</strong>: <code>-fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection -fcf-protection=full</code></li>
+              <li><strong>Linker LDFLAGS</strong>: <code>-Wl,-z,relro,-z,now,-z,noexecstack</code></li>
+              <li><strong>System Daemons</strong>: GrapheneOS <code>hardened_malloc</code> built with <code>CONFIG_SEAL_METADATA=true</code>, applied via <code>with-hardened-malloc</code> to <code>update_engine</code>, <code>shill</code>, <code>cryptohomed</code>, <code>chapsd</code>, <code>crosvm</code>, <code>trunksd</code>, and <code>attestationd</code>.</li>
+              <li><strong>Chromium Processes</strong>: PartitionAlloc + BackupRefPtr (MiraclePtr) + Clang ThinLTO CFI.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>/etc/sysctl.d/99-titaniumos-kspp.conf (excerpt)</span>
+            <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+          </div>
+          <pre><code>kernel.kptr_restrict = 2
+kernel.dmesg_restrict = 1
+kernel.unprivileged_bpf_disabled = 1
+net.core.bpf_jit_harden = 2
+kernel.yama.ptrace_scope = 3
+kernel.kexec_load_disabled = 1
+kernel.io_uring_disabled = 2
+vm.unprivileged_userfaultfd = 0
+vm.mmap_rnd_bits = 32
+fs.suid_dumpable = 0
+kernel.perf_event_paranoid = 3</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pillar-browser">
+      <div class="container">
+        <div class="section-head">
+          <span class="meta-tag">Pillar 03</span>
+          <h2>Hardened Chromium (Vanadium-Equivalent)</h2>
+          <p class="section-sub">
+            Managed policies in <code>/etc/chromium/policies/managed/titaniumos-hardening.json</code> and compile-time GN args
+            strip Google APIs and harden renderer attack surfaces.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Policy / Flag</th>
+                <th scope="col">Value</th>
+                <th scope="col">Security Effect</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>DefaultJavaScriptJitSetting</code></td>
+                <td><code>2</code> (Block by default)</td>
+                <td>Disables V8 JIT compiler globally while allowing per-site opt-in for trusted apps.</td>
+              </tr>
+              <tr>
+                <td><code>SitePerProcess</code></td>
+                <td><code>true</code></td>
+                <td>Enforces dedicated OS processes per origin to mitigate Spectre/cross-site leaks.</td>
+              </tr>
+              <tr>
+                <td><code>HttpsOnlyMode</code> &amp; <code>DnsOverHttpsMode</code></td>
+                <td><code>force_enabled</code> / <code>secure</code></td>
+                <td>Forces HTTPS navigation and encrypted Quad9 DoH DNS resolution.</td>
+              </tr>
+              <tr>
+                <td><code>Disable3DAPIs</code> &amp; <code>--disable-webgl</code></td>
+                <td><code>true</code> / enabled</td>
+                <td>Neutralizes WebGL, WebGL2, and WebGPU GPU-driver shader attack surfaces.</td>
+              </tr>
+              <tr>
+                <td><code>WebRtcIPHandling</code></td>
+                <td><code>disable_non_proxied_udp</code></td>
+                <td>Prevents local LAN/interface IP address enumeration via WebRTC ICE candidates.</td>
+              </tr>
+              <tr>
+                <td>WebUSB / Bluetooth / Serial / Sensors</td>
+                <td><code>2</code> (Block all)</td>
+                <td>Prevents silent hardware device access without explicit site exception.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pillar-isolation">
+      <div class="container">
+        <div class="section-head">
+          <span class="meta-tag">Pillar 04</span>
+          <h2>Network Privacy &amp; crosvm VM Isolation</h2>
+          <p class="section-sub">
+            Enforced at network startup by <code>titaniumos-net-hardening.conf</code> and documented in <code>vm-hardening.json</code>.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Default-Drop nftables &amp; Guest LAN Blocking</h3>
+            <p>
+              Incoming traffic on external interfaces is dropped unconditionally (<code>policy drop</code>). Guest VM bridges and tap
+              devices (<code>arcbr0</code>, <code>vmtap*</code>) are explicitly prevented from reaching host loopback, RFC1918 private
+              ranges (<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>), CGNAT, and link-local
+              <code>169.254.0.0/16</code>.
+            </p>
+          </div>
+          <div class="card">
+            <h3>MAC Randomization &amp; Locked crosvm</h3>
+            <p>
+              <code>shill</code> enforces <code>WiFi.ScanMACPolicy=Random</code> alongside locally-administered randomized interface
+              MACs prior to association. Guest <code>crosvm</code> instances disable 3D virgl GPU acceleration, USB passthrough, and
+              clipboard sharing by default, layered with explicit seccomp-bpf syscall denials.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>TitaniumOS</strong>
+        <p>Security-hardened, de-Googled ChromiumOS fork (<code>amd64-titanium</code>). MIT License &copy; 2026 Andrew D. Paolucci.</p>
+      </div>
+      <div>
+        <strong>Documentation</strong>
+        <ul class="footer-links">
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="offutt.html">Offutt Update Server</a></li>
+          <li><a href="install.html">Installation &amp; Verification</a></li>
+          <li><a href="build.html">Building from Source</a></li>
+          <li><a href="faq.html">FAQ &amp; Threat Model</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Source Repositories</strong>
+        <ul class="footer-links">
+          <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
+          <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
+          <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+  <div id="copy-status" class="sr-only" aria-live="polite"></div>
+</body>
+</html>

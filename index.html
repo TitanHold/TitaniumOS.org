@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TitaniumOS — Security-Hardened, De-Googled ChromiumOS for amd64-generic</title>
+  <meta name="description" content="TitaniumOS is a security-hardened, de-Googled fork of ChromiumOS for amd64-generic x86_64 hardware, featuring verified boot, kernel &amp; browser hardening, and Offutt signed updates.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="stylesheet" href="assets/css/titanium.css">
+  <script src="assets/js/site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img class="brand-mark" src="assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
+        <span>TitaniumOS</span>
+      </a>
+
+      <div class="header-controls">
+        <nav class="site-nav" id="primary-nav" aria-label="Primary navigation">
+          <a href="index.html" aria-current="page">Overview</a>
+          <a href="features.html">Features</a>
+          <a href="offutt.html">Offutt</a>
+          <a href="install.html">Install</a>
+          <a href="build.html">Build</a>
+          <a href="faq.html">FAQ</a>
+        </nav>
+        <button type="button" class="btn-icon" id="theme-toggle">Dark theme</button>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="primary-nav" aria-expanded="false">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">ChromiumOS Fork for amd64-generic · Board: amd64-titanium</p>
+        <h1>Security-hardened, de-Googled ChromiumOS.</h1>
+        <p class="lead">
+          TitaniumOS brings the security engineering philosophy of GrapheneOS to desktop and laptop x86_64 hardware:
+          owner-controlled Verified Boot, kernel &amp; userspace exploit mitigations, Vanadium-aligned Chromium hardening,
+          offline local accounts, and zero-telemetry signed updates powered by <strong>Offutt</strong>.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="install.html">Install &amp; Verify</a>
+          <a class="btn btn-secondary" href="offutt.html">Explore Offutt Server</a>
+          <a class="btn btn-secondary" href="https://github.com/adpaolucci/TitaniumOS">Source on GitHub</a>
+        </div>
+
+        <div class="spec-strip" aria-label="Canonical system identifiers">
+          <div class="spec-cell">
+            <span class="spec-label">Target Board</span>
+            <span class="spec-value">amd64-titanium (amd64-generic)</span>
+          </div>
+          <div class="spec-cell">
+            <span class="spec-label">Update Server</span>
+            <span class="spec-value">offutt.titaniumos.org</span>
+          </div>
+          <div class="spec-cell">
+            <span class="spec-label">Omaha App ID</span>
+            <span class="spec-value">{717A4105-A3D6-46E2-9E41-717A41050001}</span>
+          </div>
+          <div class="spec-cell">
+            <span class="spec-label">Release Format</span>
+            <span class="spec-value">YYYY.MM.DD.RR · MIT</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pillars">
+      <div class="container">
+        <div class="section-head">
+          <h2>Four Defense-in-Depth Pillars</h2>
+          <p class="section-sub">
+            Built cleanly as a Portage board overlay (<code>overlay-amd64-titanium</code>), Linux 6.6 Kconfig fragment,
+            Chromium GN build profile, and minimal upstream patch series.
+          </p>
+        </div>
+
+        <div class="tabs-wrapper" data-tabs>
+          <div class="tab-list" role="tablist" aria-label="TitaniumOS security pillars">
+            <button type="button" class="tab-btn" role="tab" id="tab-degoogle" aria-controls="panel-degoogle" aria-selected="true" tabindex="0">1. De-Googled &amp; Offline</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-kernel" aria-controls="panel-kernel" aria-selected="false" tabindex="-1">2. Kernel &amp; Memory</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-browser" aria-controls="panel-browser" aria-selected="false" tabindex="-1">3. Hardened Chromium</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-isolation" aria-controls="panel-isolation" aria-selected="false" tabindex="-1">4. Network &amp; VM Isolation</button>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-degoogle" aria-labelledby="tab-degoogle">
+            <div class="tab-panel-grid">
+              <div>
+                <span class="meta-tag">Identity &amp; Telemetry Stripped</span>
+                <h3>Offline TPM2 Accounts &amp; Zero Telemetry</h3>
+                <p>
+                  Upstream ChromiumOS couples OOBE onboarding, telemetry, RLZ brand tagging, and OTA metadata to Google endpoints.
+                  TitaniumOS removes Gaia OAuth requirements so user vaults initialize directly via local TPM 2.0-bound
+                  <code>cryptohome</code> AuthFactors.
+                </p>
+                <ul class="clean-list">
+                  <li>Masks <code>crash-reporter</code>, <code>google-breakpad</code>, <code>rlz</code>, and <code>feedback</code> in Portage.</li>
+                  <li>Neutralizes <code>metrics_daemon</code> upload loops and sets <code>MetricsReportingEnabled: false</code>.</li>
+                  <li>Pins <code>update_engine</code> strictly to HTTPS on <code>offutt.titaniumos.org</code> without machine IDs.</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h3>Overlay Components</h3>
+                <p><code>chromeos-base/titaniumos-offutt-config</code></p>
+                <p><code>patches/chromiumos/0001-oobe-local-offline-accounts.patch</code></p>
+                <p><code>patches/chromiumos/0003-disable-telemetry-metrics-rlz.patch</code></p>
+                <p><a href="features.html#pillar-degoogling">Read full technical breakdown</a></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-kernel" aria-labelledby="tab-kernel" hidden>
+            <div class="tab-panel-grid">
+              <div>
+                <span class="meta-tag">KSPP + GrapheneOS Aligned</span>
+                <h3>Clang CFI, Slab Zeroing, &amp; hardened_malloc</h3>
+                <p>
+                  The Linux 6.6 LTS kernel boots under Confidentiality Lockdown with strict non-permissive Clang Control-Flow
+                  Integrity, forced signed modules, strict IOMMU DMA isolation, and memory zeroing on allocation and free.
+                </p>
+                <ul class="clean-list">
+                  <li>Disables dangerous kernel attack surface: <code>io_uring</code>, <code>userfaultfd</code>, <code>kexec</code>, <code>/dev/mem</code>, and <code>vsyscall</code>.</li>
+                  <li>Applies GrapheneOS <code>hardened_malloc</code> (<code>CONFIG_SEAL_METADATA=true</code>) to core system daemons.</li>
+                  <li>Preserves Chromium's native PartitionAlloc BackupRefPtr (MiraclePtr) without allocator collision.</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h3>Hardening Artifacts</h3>
+                <p><code>kernel/configs/titaniumos-amd64-hardening.config</code></p>
+                <p><code>files/99-titaniumos-kspp.conf</code></p>
+                <p><code>sys-libs/hardened_malloc/hardened_malloc-13.ebuild</code></p>
+                <p><a href="features.html#pillar-kernel">Inspect sysctls &amp; Kconfig</a></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-browser" aria-labelledby="tab-browser" hidden>
+            <div class="tab-panel-grid">
+              <div>
+                <span class="meta-tag">Vanadium-Equivalent</span>
+                <h3>JIT Disabled by Default &amp; Strict Site Isolation</h3>
+                <p>
+                  Because ChromiumOS centers on the browser, TitaniumOS enforces managed policies and GN compile flags modeled
+                  directly after GrapheneOS Vanadium to neutralize renderer JIT and hardware API exploitation paths.
+                </p>
+                <ul class="clean-list">
+                  <li>V8 JIT disabled globally (<code>DefaultJavaScriptJitSetting: 2</code>) with explicit per-site opt-in.</li>
+                  <li>Forces <code>SitePerProcess</code>, <code>HttpsOnlyMode</code>, and Quad9 DNS-over-HTTPS.</li>
+                  <li>Blocks WebGL, WebGPU, WebBluetooth, WebUSB, WebSerial, Sensors, and non-proxied WebRTC IPs by default.</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h3>Policy &amp; Build Flags</h3>
+                <p><code>gn/chromium-titanium.args</code></p>
+                <p><code>files/titaniumos-hardening.json</code></p>
+                <p><code>files/chrome_dev.conf</code></p>
+                <p><a href="features.html#pillar-browser">Review all browser policies</a></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-isolation" aria-labelledby="tab-isolation" hidden>
+            <div class="tab-panel-grid">
+              <div>
+                <span class="meta-tag">Default-Deny Egress &amp; Sandboxing</span>
+                <h3>Hardened crosvm &amp; Per-Connection MAC Randomization</h3>
+                <p>
+                  Network exposure and Linux VM guests are compartmentalized from the host and local network through an immutable
+                  <code>nftables</code> policy, strict <code>crosvm</code> defaults, and randomized Wi-Fi identifiers.
+                </p>
+                <ul class="clean-list">
+                  <li>Default-drop inbound firewall; guest VM interfaces (<code>vmtap*</code>, <code>arcbr0</code>) cannot probe RFC1918 LANs or link-local addresses.</li>
+                  <li>Enforces randomized scan &amp; association Wi-Fi MAC addresses via <code>shill</code> and <code>randomize-mac.sh</code>.</li>
+                  <li>Disables guest GPU virgl 3D, USB passthrough, and shared clipboard by default with custom seccomp-bpf denials.</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h3>Isolation Artifacts</h3>
+                <p><code>files/titaniumos-firewall.nft</code></p>
+                <p><code>files/vm-hardening.json</code></p>
+                <p><code>files/crosvm-seccomp-strict.policy</code></p>
+                <p><a href="features.html#pillar-isolation">Examine firewall &amp; VM controls</a></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="verified-boot">
+      <div class="container">
+        <div class="section-head">
+          <h2>Verified Boot &amp; Isolation Chain</h2>
+          <p class="section-sub">
+            From UEFI Secure Boot firmware enrollment to read-only <code>dm-verity</code> rootfs enforcement and A/B Offutt OTA slots.
+          </p>
+        </div>
+
+        <figure class="diagram-figure">
+          <img src="assets/img/boot-chain.svg" alt="Schematic diagram showing TitaniumOS five-stage Verified Boot chain from UEFI Secure Boot through Linux 6.6 hardened kernel, dm-verity rootfs, local TPM2 cryptohome, to sandboxed workloads" width="960" height="360">
+          <figcaption>
+            Stage-by-stage cryptographic verification chain generated for <code>amd64-titanium</code> builds. Disabling
+            <code>dm-verity</code> is explicitly refused by <code>scripts/build-image.sh</code>.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="comparison">
+      <div class="container">
+        <div class="section-head">
+          <h2>How TitaniumOS Compares</h2>
+          <p class="section-sub">
+            Mapping GrapheneOS security invariants onto x86_64 ChromiumOS without sacrificing A/B atomic updates or verified immutability.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col">Stock ChromiumOS (amd64-generic)</th>
+                <th scope="col">GrapheneOS (Reference Standard)</th>
+                <th scope="col">TitaniumOS (amd64-titanium)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Account Model</strong></td>
+                <td>Google Gaia sign-in oriented</td>
+                <td>Offline local profiles; sandboxed Play optional</td>
+                <td class="status-yes">Offline local TPM2 AuthFactors; Gaia stripped</td>
+              </tr>
+              <tr>
+                <td><strong>Telemetry &amp; RLZ</strong></td>
+                <td>UMA metrics, crash-reporter, RLZ built in</td>
+                <td>Zero telemetry / analytics</td>
+                <td class="status-yes">Uploaders masked &amp; disabled at build and runtime</td>
+              </tr>
+              <tr>
+                <td><strong>OTA Updates</strong></td>
+                <td>Google Omaha servers</td>
+                <td>Signed anti-freeze OTA server</td>
+                <td class="status-yes">Offutt: Ed25519 catalog + RSA-4096 payload + TTL</td>
+              </tr>
+              <tr>
+                <td><strong>Verified Boot</strong></td>
+                <td>ChromiumOS vboot / dm-verity</td>
+                <td>AVB 2.0 with user-enrolled root key</td>
+                <td class="status-yes">Owner UEFI PK/KEK/db + vboot + mandatory dm-verity</td>
+              </tr>
+              <tr>
+                <td><strong>Memory Safety</strong></td>
+                <td>Standard glibc malloc; JIT enabled</td>
+                <td><code>hardened_malloc</code> + MTE/CFI</td>
+                <td class="status-yes"><code>hardened_malloc</code> daemons + Clang CFI + MiraclePtr</td>
+              </tr>
+              <tr>
+                <td><strong>Browser Security</strong></td>
+                <td>Standard Chromium defaults</td>
+                <td>Vanadium (JIT off, WebGL/sensors blocked)</td>
+                <td class="status-yes">JIT off by default, strict site isolation, DoH, no WebGPU</td>
+              </tr>
+              <tr>
+                <td><strong>Network &amp; VMs</strong></td>
+                <td>Standard shill &amp; crosvm defaults</td>
+                <td>MAC randomization + profile isolation</td>
+                <td class="status-yes">Random MAC + nftables LAN block + locked crosvm</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="offutt-summary">
+      <div class="container">
+        <div class="grid-2">
+          <div class="card">
+            <span class="meta-tag meta-tag-neutral">Update Distribution</span>
+            <h2>Offutt Update Infrastructure</h2>
+            <p>
+              Written in pure Rust using Axum and Tokio, <strong>Offutt</strong> implements ChromiumOS's Omaha v3 endpoint
+              at <code>https://offutt.titaniumos.org/service/update2</code> backed by offline Ed25519-signed catalogs, RSA-4096
+              payload signatures, anti-freeze expiration checks, and privacy-preserving aggregate metrics.
+            </p>
+            <p>
+              <a class="btn btn-primary" href="offutt.html">Read Offutt Protocol &amp; CLI Docs</a>
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag">Reproducible &amp; Open Source</span>
+            <h2>Three Interlocking Repositories</h2>
+            <ul class="clean-list">
+              <li><a href="https://github.com/adpaolucci/TitaniumOS">adpaolucci/TitaniumOS</a> — Board overlay, Kconfig, GN flags, patches, signing &amp; build scripts.</li>
+              <li><a href="https://github.com/adpaolucci/Offutt">adpaolucci/Offutt</a> — Rust Omaha v3 update server (<code>offutt-server</code>) &amp; signing CLI (<code>offutt-ctl</code>).</li>
+              <li><a href="https://github.com/adpaolucci/TitaniumOS.org">adpaolucci/TitaniumOS.org</a> — Zero-third-party static website &amp; strict CSP documentation hub.</li>
+            </ul>
+            <p><a href="build.html">Follow the reproducible build guide &rarr;</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>TitaniumOS</strong>
+        <p>
+          Independent open-source security fork of ChromiumOS (<code>amd64-generic</code> &rarr; <code>amd64-titanium</code>).
+          Zero third-party scripts, fonts, or telemetry. MIT License &copy; 2026 Andrew D. Paolucci.
+        </p>
+      </div>
+      <div>
+        <strong>Documentation</strong>
+        <ul class="footer-links">
+          <li><a href="features.html">Security Features</a></li>
+          <li><a href="offutt.html">Offutt Update Server</a></li>
+          <li><a href="install.html">Installation &amp; Verification</a></li>
+          <li><a href="build.html">Building from Source</a></li>
+          <li><a href="faq.html">FAQ &amp; Threat Model</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Source Repositories</strong>
+        <ul class="footer-links">
+          <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
+          <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
+          <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
+          <li><a href=".well-known/security.txt">security.txt</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

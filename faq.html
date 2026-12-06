@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAQ &amp; Threat Model — TitaniumOS</title>
+  <meta name="description" content="Frequently asked technical questions about TitaniumOS threat model, amd64-generic hardware limits, ChromeOS Flex differences, offline accounts, crosvm, and Offutt.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="stylesheet" href="assets/css/titanium.css">
+  <script src="assets/js/site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img class="brand-mark" src="assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
+        <span>TitaniumOS</span>
+      </a>
+
+      <div class="header-controls">
+        <nav class="site-nav" id="primary-nav" aria-label="Primary navigation">
+          <a href="index.html">Overview</a>
+          <a href="features.html">Features</a>
+          <a href="offutt.html">Offutt</a>
+          <a href="install.html">Install</a>
+          <a href="build.html">Build</a>
+          <a href="faq.html" aria-current="page">FAQ</a>
+        </nav>
+        <button type="button" class="btn-icon" id="theme-toggle">Dark theme</button>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="primary-nav" aria-expanded="false">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-header">
+      <div class="container">
+        <p class="eyebrow">Architecture &amp; Scope</p>
+        <h1>Frequently Asked Questions</h1>
+        <p class="lead">
+          Honest answers about what TitaniumOS hardens, how it compares to ChromeOS Flex and GrapheneOS, and the hardware
+          guarantees and caveats of <code>amd64-generic</code> PCs.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>How is TitaniumOS different from ChromeOS Flex or upstream ChromiumOS?</summary>
+            <div class="faq-body">
+              <p>
+                ChromeOS Flex is Google's proprietary binary build tied to Google Gaia accounts, Google telemetry, and Google
+                Omaha servers. Upstream ChromiumOS provides the open-source <code>amd64-generic</code> base, but ships with
+                stock kernel defaults, permissive browser JIT/hardware API settings, and upstream telemetry scaffolding.
+                TitaniumOS forks <code>amd64-generic</code> into <code>amd64-titanium</code> to enforce local offline TPM2
+                accounts, zero telemetry, KSPP kernel &amp; <code>hardened_malloc</code> protections, Vanadium-aligned Chromium
+                policies, strict VM isolation, and independent Offutt signed updates.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Why does GrapheneOS require Pixel hardware while TitaniumOS targets amd64-generic?</summary>
+            <div class="faq-body">
+              <p>
+                GrapheneOS targets Pixel phones specifically because they ship standardized hardware roots of trust (Titan M2),
+                strict AVB 2.0 custom key support, and hardware memory tagging (MTE). Commodity x86_64 PCs vary widely in UEFI
+                quality. TitaniumOS clearly documents this boundary: Verified Boot strength on <code>amd64-titanium</code> depends
+                on enrolling your own UEFI Secure Boot <code>PK</code>/<code>KEK</code>/<code>db</code> keys, clearing Microsoft/third-party
+                CAs, locking BIOS/UEFI settings, and enabling TPM 2.0 and VT-d / AMD-Vi IOMMU. TitaniumOS cannot mitigate
+                compromised proprietary firmware (such as Intel ME or AMD PSP) below the UEFI root.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Do I need a Google account to set up or use TitaniumOS?</summary>
+            <div class="faq-body">
+              <p>
+                No. TitaniumOS removes Gaia OAuth onboarding in OOBE via <code>0001-oobe-local-offline-accounts.patch</code> and sets
+                <code>BrowserSignin: 0</code> and <code>SyncDisabled: true</code> in managed browser policy. Encrypted
+                <code>cryptohome</code> storage is sealed locally using your passphrase and TPM 2.0 PCR state.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Why isn't hardened_malloc loaded globally into Chromium via /etc/ld.so.preload?</summary>
+            <div class="faq-body">
+              <p>
+                Chromium already ships <strong>PartitionAlloc</strong> with <strong>BackupRefPtr (MiraclePtr)</strong> enabled in
+                <code>gn/chromium-titanium.args</code>, which provides deterministic UAF quarantine and pointer protection tailored
+                to Blink and V8. Injecting <code>libhardened_malloc.so</code> globally into Chromium conflicts with PartitionAlloc, so
+                TitaniumOS instead preloads <code>hardened_malloc</code> selectively on system daemons such as
+                <code>update_engine</code>, <code>shill</code>, <code>cryptohomed</code>, and <code>crosvm</code>.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>How does Offutt protect devices if the update server itself is compromised?</summary>
+            <div class="faq-body">
+              <p>
+                <code>offutt-server</code> holds <strong>no private signing keys</strong>. Both the Ed25519 catalog key and RSA-4096
+                payload key remain on an air-gapped signing host. Devices verify <code>MetadataSignatureRsa</code> and SHA-256 digests
+                against public keys embedded inside the read-only <code>dm-verity</code> root partition, while Offutt catalogs
+                enforce strict <code>expires_at</code> anti-freeze windows and monotonic epochs.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Are Linux VMs (crosvm / Crostini) isolated from my local network?</summary>
+            <div class="faq-body">
+              <p>
+                Yes. By default, <code>titaniumos-firewall.nft</code> drops unsolicited inbound traffic and blocks guest VM tap/bridge
+                interfaces (<code>vmtap*</code>, <code>arcbr0</code>) from contacting host loopback, RFC1918 private networks, CGNAT,
+                and link-local services while allowing routed external internet egress. <code>crosvm</code> also disables 3D virgl
+                acceleration, USB passthrough, and clipboard sharing by default.
+              </p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>TitaniumOS</strong>
+        <p>Security-hardened, de-Googled ChromiumOS fork (<code>amd64-titanium</code>). MIT License &copy; 2026 Andrew D. Paolucci.</p>
+      </div>
+      <div>
+        <strong>Documentation</strong>
+        <ul class="footer-links">
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="features.html">Security Features</a></li>
+          <li><a href="offutt.html">Offutt Update Server</a></li>
+          <li><a href="install.html">Installation &amp; Verification</a></li>
+          <li><a href="build.html">Building from Source</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Source Repositories</strong>
+        <ul class="footer-links">
+          <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
+          <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
+          <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

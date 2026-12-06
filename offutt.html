@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offutt Update Server &amp; Release Protocol — TitaniumOS</title>
+  <meta name="description" content="Offutt is the zero-telemetry, pure-Rust Omaha v3 update server and air-gapped cryptographic signing mechanism powering TitaniumOS updates.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="stylesheet" href="assets/css/titanium.css">
+  <script src="assets/js/site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img class="brand-mark" src="assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
+        <span>TitaniumOS</span>
+      </a>
+
+      <div class="header-controls">
+        <nav class="site-nav" id="primary-nav" aria-label="Primary navigation">
+          <a href="index.html">Overview</a>
+          <a href="features.html">Features</a>
+          <a href="offutt.html" aria-current="page">Offutt</a>
+          <a href="install.html">Install</a>
+          <a href="build.html">Build</a>
+          <a href="faq.html">FAQ</a>
+        </nav>
+        <button type="button" class="btn-icon" id="theme-toggle">Dark theme</button>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="primary-nav" aria-expanded="false">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-header">
+      <div class="container">
+        <p class="eyebrow">Update Infrastructure · adpaolucci/Offutt</p>
+        <h1>Offutt Cryptographic Update Server</h1>
+        <p class="lead">
+          Written in pure Rust using Axum and Tokio, <strong>Offutt</strong> replaces Google's Omaha infrastructure with an
+          auditable, zero-telemetry release server and offline signing CLI at
+          <code>https://offutt.titaniumos.org/service/update2</code>.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/adpaolucci/Offutt">Offutt Repository</a>
+          <a class="btn btn-secondary" href="install.html#verify">Verify a Payload</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>End-to-End Trust Flow</h2>
+          <p class="section-sub">
+            Private signing keys remain air-gapped. Even a full compromise of the public HTTP server or object storage bucket
+            cannot produce valid updates or roll back a device.
+          </p>
+        </div>
+
+        <figure class="diagram-figure">
+          <img src="assets/img/offutt-flow.svg" alt="Offutt architecture flow showing air-gapped offutt-ctl signing, stateless offutt-server verification and LocalFS or S3/R2 storage, and TitaniumOS update_engine verification" width="960" height="340">
+          <figcaption>
+            <code>offutt-server</code> loads only the public Ed25519 key (<code>offutt-ed25519.pub</code>) and serves A/B full or delta
+            <code>CrAU</code> payloads over HTTPS.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Security Properties</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="meta-tag">Catalog Authority</span>
+            <h3>Ed25519 + Anti-Freeze TTL</h3>
+            <p>
+              <code>catalog.json</code> is wrapped in a canonical <code>SignedCatalogEnvelope</code> signed offline with Ed25519.
+              <code>offutt-server</code> enforces monotonic <code>epoch</code> progression and returns HTTP <code>503</code> if
+              <code>expires_at</code> lapses, neutralizing freeze attacks.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag">Device Verification</span>
+            <h3>RSA-4096 + Anti-Rollback</h3>
+            <p>
+              Payloads include PKCS#1 v1.5 SHA-256 <code>MetadataSignatureRsa</code> checked by ChromiumOS <code>update_engine</code>
+              against read-only <code>dm-verity</code> keys in <code>/usr/share/update_engine/</code>, plus channel
+              <code>min_allowed_version</code> floors.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag meta-tag-neutral">Privacy Invariant</span>
+            <h3>Zero Client Tracking</h3>
+            <p>
+              Offutt rejects DTD/entity expansion XML attacks, caps Omaha request bodies at 64 KiB, never logs IP addresses or
+              <code>machine-id</code>s, and computes staged rollouts deterministically without persisting client state.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="protocol-inspector">
+      <div class="container">
+        <div class="section-head">
+          <h2>Protocol &amp; API Inspector</h2>
+          <p class="section-sub">
+            Switch between the Omaha v3 XML wire protocol spoken by <code>update_engine</code> and Offutt's signed catalog and JSON endpoints.
+          </p>
+        </div>
+
+        <div class="tabs-wrapper" data-tabs>
+          <div class="tab-list" role="tablist" aria-label="Offutt protocol payloads">
+            <button type="button" class="tab-btn" role="tab" id="tab-req" aria-controls="panel-req" aria-selected="true" tabindex="0">Omaha v3 Request</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-resp" aria-controls="panel-resp" aria-selected="false" tabindex="-1">Omaha v3 Response</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-catalog" aria-controls="panel-catalog" aria-selected="false" tabindex="-1">Signed Catalog Envelope</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-endpoints" aria-controls="panel-endpoints" aria-selected="false" tabindex="-1">HTTP Endpoints</button>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-req" aria-labelledby="tab-req">
+            <div class="code-block">
+              <div class="code-header">
+                <span>POST https://offutt.titaniumos.org/service/update2</span>
+                <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+              </div>
+              <pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;request protocol="3.0" updater="ChromeOSUpdateEngine" updaterversion="0.1.0.0"&gt;
+  &lt;os version="Indy" platform="ChromeOS"/&gt;
+  &lt;app appid="{717A4105-A3D6-46E2-9E41-717A41050001}"
+       version="2026.12.04.0"
+       track="stable-channel"
+       board="amd64-titanium"
+       delta_okay="true"&gt;
+    &lt;updatecheck/&gt;
+  &lt;/app&gt;
+&lt;/request&gt;</code></pre>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-resp" aria-labelledby="tab-resp" hidden>
+            <div class="code-block">
+              <div class="code-header">
+                <span>200 OK — application/xml; charset=utf-8</span>
+                <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+              </div>
+              <pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;response protocol="3.0" server="offutt"&gt;
+  &lt;daystart elapsed_days="7278" elapsed_seconds="43200"/&gt;
+  &lt;app appid="{717A4105-A3D6-46E2-9E41-717A41050001}" status="ok"&gt;
+    &lt;updatecheck status="ok"&gt;
+      &lt;urls&gt;
+        &lt;url codebase="https://offutt.titaniumos.org/payloads/"/&gt;
+      &lt;/urls&gt;
+      &lt;manifest version="2026.12.05.0"&gt;
+        &lt;packages&gt;
+          &lt;package name="titaniumos-2026.12.04.0-to-2026.12.05.0-delta.bin"
+                   hash_sha256="..." size="67108864" required="true"/&gt;
+        &lt;/packages&gt;
+        &lt;actions&gt;
+          &lt;action event="postinstall"
+                  ChromeOSVersion="2026.12.05.0"
+                  sha256="..."
+                  MetadataSize="65536"
+                  MetadataSignatureRsa="..."
+                  IsDeltaPayload="true"
+                  MaxDaysToScatter="7"
+                  DisablePayloadBackoff="false"/&gt;
+        &lt;/actions&gt;
+      &lt;/manifest&gt;
+    &lt;/updatecheck&gt;
+  &lt;/app&gt;
+&lt;/response&gt;</code></pre>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-catalog" aria-labelledby="tab-catalog" hidden>
+            <div class="code-block">
+              <div class="code-header">
+                <span>GET /api/v1/catalog.json (SignedCatalogEnvelope)</span>
+                <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+              </div>
+              <pre><code>{
+  "catalog_json": "{\"schema_version\":1,\"epoch\":12,\"app_id\":\"{717A4105-A3D6-46E2-9E41-717A41050001}\",\"board\":\"amd64-titanium\",...}",
+  "signature_ed25519": "Base64(Ed25519(catalog_json))",
+  "key_id": "a1b2c3d4e5f60718"
+}</code></pre>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-endpoints" aria-labelledby="tab-endpoints" hidden>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Method &amp; Path</th>
+                    <th scope="col">Purpose</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>POST /service/update2</code></td>
+                    <td>Omaha v3 endpoint for ChromiumOS <code>update_engine</code> (delta/full negotiation, 64 KiB cap, 503 if catalog expired).</td>
+                  </tr>
+                  <tr>
+                    <td><code>GET /api/v1/channels</code></td>
+                    <td>JSON summary of <code>stable</code>, <code>beta</code>, <code>alpha</code>, and <code>canary</code> tracks plus active epoch.</td>
+                  </tr>
+                  <tr>
+                    <td><code>GET /api/v1/channels/{channel}/latest</code></td>
+                    <td>Latest release metadata, SHA-256 digests, and Ed25519 catalog signature reference.</td>
+                  </tr>
+                  <tr>
+                    <td><code>GET /api/v1/catalog.json</code></td>
+                    <td>Raw <code>SignedCatalogEnvelope</code> for independent mirrors and auditors.</td>
+                  </tr>
+                  <tr>
+                    <td><code>GET /payloads/{filename}</code></td>
+                    <td>Content-addressed binary payload streaming with HTTP <code>Range</code> support or <code>302</code> to S3/R2 SigV4 URL.</td>
+                  </tr>
+                  <tr>
+                    <td><code>GET /healthz</code> &amp; <code>GET /metrics</code></td>
+                    <td>Catalog freshness health probe and aggregate-only Prometheus counters.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Self-Hosting Quickstart</h2>
+          <p class="section-sub">
+            Run your own Offutt mirror or private fleet update server with local storage or Cloudflare R2 / S3.
+          </p>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>Air-gapped release publish + server startup</span>
+            <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+          </div>
+          <pre><code>offutt-ctl keygen --out-dir ./offutt-keys --rsa-bits 4096
+offutt-ctl init-catalog \
+  --app-id '{717A4105-A3D6-46E2-9E41-717A41050001}' \
+  --board amd64-titanium \
+  --ed25519-key ./offutt-keys/offutt-ed25519.key \
+  --rsa-pubkey ./offutt-keys/update-payload-key.pub.pem \
+  --out ./catalog.json
+offutt-ctl publish \
+  --catalog ./catalog.json --channel stable --version 2026.12.05.0 \
+  --file ./titaniumos-2026.12.05.0-full.bin \
+  --rsa-key ./offutt-keys/update-payload-key.pem \
+  --ed25519-key ./offutt-keys/offutt-ed25519.key \
+  --storage-dir /var/lib/offutt/payloads
+offutt-server /etc/offutt/offutt.toml</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>TitaniumOS</strong>
+        <p>Security-hardened, de-Googled ChromiumOS fork (<code>amd64-titanium</code>). MIT License &copy; 2026 Andrew D. Paolucci.</p>
+      </div>
+      <div>
+        <strong>Documentation</strong>
+        <ul class="footer-links">
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="features.html">Security Features</a></li>
+          <li><a href="install.html">Installation &amp; Verification</a></li>
+          <li><a href="build.html">Building from Source</a></li>
+          <li><a href="faq.html">FAQ &amp; Threat Model</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Source Repositories</strong>
+        <ul class="footer-links">
+          <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
+          <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
+          <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+  <div id="copy-status" class="sr-only" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" width="960" height="340" role="img" aria-label="Offutt Update Signing and Distribution Flow Diagram">
+  <rect x="0" y="0" width="960" height="340" rx="10" fill="#121720" stroke="#2a3547" stroke-width="1.5"/>
+
+  <text x="28" y="34" fill="#eef2f7" font-family="system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="0.06em">OFFUTT CRYPTOGRAPHIC RELEASE &amp; UPDATE PIPELINE</text>
+  <text x="28" y="54" fill="#9aa7b8" font-family="system-ui, sans-serif" font-size="12">Offline key authority separates release signing from untrusted CDN storage and stateless Omaha serving.</text>
+
+  <!-- Box 1: Air-gapped -->
+  <rect x="28" y="84" width="250" height="190" rx="6" fill="#19212e" stroke="#4cc38a" stroke-width="1.5"/>
+  <text x="44" y="108" fill="#4cc38a" font-family="ui-monospace, monospace" font-size="11" font-weight="700">AIR-GAPPED SIGNING HOST</text>
+  <text x="44" y="132" fill="#eef2f7" font-family="system-ui, sans-serif" font-size="15" font-weight="700">offutt-ctl publish</text>
+  <text x="44" y="158" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="12">1. Signs CrAU payload metadata</text>
+  <text x="44" y="176" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="12">   with RSA-4096 private key.</text>
+  <text x="44" y="198" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="12">2. Increments monotonic epoch,</text>
+  <text x="44" y="216" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="12">   sets anti-freeze expires_at.</text>
+  <text x="44" y="238" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="12">3. Signs catalog.json (Ed25519).</text>
+  <text x="44" y="260" fill="#9aa7b8" font-family="ui-monospace, monospace" font-size="10.5">Private keys never touch network</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="278" y1="150" x2="342" y2="150" stroke="#6ea8de" stroke-width="2"/>
+  <polygon points="342,145 352,150 342,155" fill="#6ea8de"/>
+  <text x="284" y="140" fill="#9aa7b8" font-family="ui-monospace, monospace" font-size="10">catalog.json</text>
+
+  <line x1="278" y1="226" x2="342" y2="226" stroke="#6ea8de" stroke-width="2"/>
+  <polygon points="342,221 352,226 342,231" fill="#6ea8de"/>
+  <text x="284" y="216" fill="#9aa7b8" font-family="ui-monospace, monospace" font-size="10">.bin payloads</text>
+
+  <!-- Box 2 Top: offutt-server -->
+  <rect x="352" y="84" width="260" height="92" rx="6" fill="#19212e" stroke="#6ea8de" stroke-width="1.5"/>
+  <text x="368" y="106" fill="#6ea8de" font-family="ui-monospace, monospace" font-size="11" font-weight="700">STATELESS AXUM EDGE</text>
+  <text x="368" y="128" fill="#eef2f7" font-family="system-ui, sans-serif" font-size="14" font-weight="700">offutt-server (Rust)</text>
+  <text x="368" y="149" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="11.5">Verifies Ed25519 sig &amp; TTL before</text>
+  <text x="368" y="165" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="11.5">serving POST /service/update2.</text>
+
+  <!-- Box 2 Bottom: Object Store -->
+  <rect x="352" y="190" width="260" height="84" rx="6" fill="#19212e" stroke="#394a63" stroke-width="1.5"/>
+  <text x="368" y="212" fill="#6ea8de" font-family="ui-monospace, monospace" font-size="11" font-weight="700">ARTIFACT STORAGE</text>
+  <text x="368" y="234" fill="#eef2f7" font-family="system-ui, sans-serif" font-size="14" font-weight="700">LocalFS or S3 / R2</text>
+  <text x="368" y="255" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="11.5">HTTP Range byte-serving + SigV4.</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="612" y1="130" x2="676" y2="155" stroke="#6ea8de" stroke-width="2"/>
+  <polygon points="673,149 684,158 671,159" fill="#6ea8de"/>
+  <text x="615" y="124" fill="#9aa7b8" font-family="ui-monospace, monospace" font-size="10">Omaha v3 XML</text>
+
+  <line x1="612" y1="232" x2="676" y2="208" stroke="#6ea8de" stroke-width="2"/>
+  <polygon points="671,204 684,205 673,214" fill="#6ea8de"/>
+  <text x="615" y="246" fill="#9aa7b8" font-family="ui-monospace, monospace" font-size="10">HTTPS CrAU stream</text>
+
+  <!-- Box 3: Device -->
+  <rect x="684" y="84" width="248" height="190" rx="6" fill="#19212e" stroke="#394a63" stroke-width="1.5"/>
+  <text x="700" y="108" fill="#6ea8de" font-family="ui-monospace, monospace" font-size="11" font-weight="700">TITANIUMOS DEVICE</text>
+  <text x="700" y="132" fill="#eef2f7" font-family="system-ui, sans-serif" font-size="15" font-weight="700">update_engine (A/B)</text>
+  <text x="700" y="158" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="12">1. Polls without machine-id</text>
+  <text x="700" y="176" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="12">   or RLZ client identifiers.</text>
+  <text x="700" y="198" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="12">2. Verifies RSA-4096 metadata</text>
+  <text x="700" y="216" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="12">   &amp; SHA-256 via vroot keys.</text>
+  <text x="700" y="238" fill="#b7c2d0" font-family="system-ui, sans-serif" font-size="12">3. Applies to inactive slot;</text>
+  <text x="700" y="256" fill="#4cc38a" font-family="ui-monospace, monospace" font-size="11">   atomic switch on reboot.</text>
+
+  <line x1="28" y1="296" x2="932" y2="296" stroke="#2a3547" stroke-width="1"/>
+  <text x="28" y="318" fill="#9aa7b8" font-family="ui-monospace, monospace" font-size="11">Channels: stable | beta | alpha | canary   ·   Zero IP/device logging   ·   HTTP 503 fail-closed on expired catalog</text>
+</svg>

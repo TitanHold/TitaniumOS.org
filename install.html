@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install &amp; Cryptographic Verification — TitaniumOS</title>
+  <meta name="description" content="Hardware requirements, UEFI Secure Boot key enrollment, USB installation, and Offutt payload cryptographic verification instructions for TitaniumOS.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="stylesheet" href="assets/css/titanium.css">
+  <script src="assets/js/site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img class="brand-mark" src="assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
+        <span>TitaniumOS</span>
+      </a>
+
+      <div class="header-controls">
+        <nav class="site-nav" id="primary-nav" aria-label="Primary navigation">
+          <a href="index.html">Overview</a>
+          <a href="features.html">Features</a>
+          <a href="offutt.html">Offutt</a>
+          <a href="install.html" aria-current="page">Install</a>
+          <a href="build.html">Build</a>
+          <a href="faq.html">FAQ</a>
+        </nav>
+        <button type="button" class="btn-icon" id="theme-toggle">Dark theme</button>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="primary-nav" aria-expanded="false">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-header">
+      <div class="container">
+        <p class="eyebrow">Deployment &amp; Verification · Board: amd64-titanium</p>
+        <h1>Installing &amp; Verifying TitaniumOS</h1>
+        <p class="lead">
+          Never trust an image or OTA archive on transport security alone. Verify SHA-256 checksums and Ed25519/RSA-4096
+          signatures before flashing, and enroll owner UEFI Secure Boot keys.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="requirements">
+      <div class="container">
+        <div class="section-head">
+          <h2>Hardware Requirements</h2>
+          <p class="section-sub">
+            TitaniumOS targets standard x86_64 PCs supported by ChromiumOS <code>amd64-generic</code> with modern firmware security primitives.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="meta-tag">Processor &amp; IOMMU</span>
+            <h3>x86_64-v2 + VT-d / AMD-Vi</h3>
+            <p>
+              64-bit Intel or AMD CPU with hardware virtualization and active IOMMU enabled in firmware so DMA attacks from
+              external peripherals are isolated.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag">Hardware Root</span>
+            <h3>TPM 2.0 &amp; UEFI Secure Boot</h3>
+            <p>
+              Discrete or firmware TPM 2.0 for sealing local <code>cryptohome</code> vaults, plus UEFI firmware supporting
+              custom <code>PK</code>, <code>KEK</code>, and <code>db</code> key enrollment.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag meta-tag-neutral">Storage</span>
+            <h3>16 GB+ USB &amp; Internal NVMe/SSD</h3>
+            <p>
+              A/B partition layout requires dual root/kernel slots plus encrypted stateful partition. Minimum 32 GB internal
+              disk recommended.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="verify">
+      <div class="container">
+        <div class="section-head">
+          <h2>Cryptographic Release Verification</h2>
+          <p class="section-sub">
+            Fetch the signed catalog envelope from Offutt and verify both the Ed25519 catalog signature and RSA-4096 payload
+            metadata signature locally with <code>offutt-ctl</code>.
+          </p>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>1. Download and verify signed Offutt catalog</span>
+            <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+          </div>
+          <pre><code>curl -fsSLO https://offutt.titaniumos.org/api/v1/catalog.json
+offutt-ctl verify-catalog \
+  --catalog ./catalog.json \
+  --pubkey ./offutt-ed25519.pub</code></pre>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>2. Verify SHA-256, RSA-4096 metadata, and Ed25519 payload signatures</span>
+            <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+          </div>
+          <pre><code>offutt-ctl verify-payload \
+  --file ./titaniumos-2026.12.05.0-full.bin \
+  --rsa-pubkey ./update-payload-key.pub.pem \
+  --ed25519-pubkey ./offutt-ed25519.pub \
+  --metadata-size &lt;METADATA_SIZE_FROM_CATALOG&gt; \
+  --metadata-sig &lt;METADATA_SIGNATURE_RSA&gt; \
+  --payload-sig &lt;PAYLOAD_SIGNATURE_ED25519&gt; \
+  --expected-sha256 &lt;SHA256_HEX&gt;</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="flash">
+      <div class="container">
+        <div class="section-head">
+          <h2>USB Flashing &amp; UEFI Secure Boot Enrollment</h2>
+        </div>
+
+        <div class="callout callout-warn">
+          <strong>Backup first:</strong> Writing an image to the target USB or internal disk replaces all existing partitions
+          to establish the ChromiumOS A/B + verified <code>dm-verity</code> partition table.
+        </div>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>Flash verified TitaniumOS disk image to USB installer media</span>
+            <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+          </div>
+          <pre><code>sudo dd if=./titaniumos-2026.12.05.0-amd64-titanium.bin \
+  of=/dev/sdX bs=4M status=progress conv=fsync
+sync</code></pre>
+        </div>
+
+        <div class="card">
+          <h3>UEFI Custom Key Enrollment Checklist</h3>
+          <ol class="clean-list">
+            <li>Enter UEFI firmware setup, enable <strong>TPM 2.0</strong> and <strong>VT-d / AMD-Vi (IOMMU)</strong>, and disable Legacy/CSM boot.</li>
+            <li>Clear factory Secure Boot keys to enter <strong>Setup Mode</strong> (removing default third-party / Microsoft CAs).</li>
+            <li>Enroll your TitaniumOS <code>db.der</code> (or signed <code>.esl</code>), <code>KEK.der</code>, and finally <code>PK.der</code> generated by <code>scripts/generate-keys.sh</code>.</li>
+            <li>Enable Secure Boot in <strong>User Mode</strong>, boot from USB, and complete offline local account creation in OOBE.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>TitaniumOS</strong>
+        <p>Security-hardened, de-Googled ChromiumOS fork (<code>amd64-titanium</code>). MIT License &copy; 2026 Andrew D. Paolucci.</p>
+      </div>
+      <div>
+        <strong>Documentation</strong>
+        <ul class="footer-links">
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="features.html">Security Features</a></li>
+          <li><a href="offutt.html">Offutt Update Server</a></li>
+          <li><a href="build.html">Building from Source</a></li>
+          <li><a href="faq.html">FAQ &amp; Threat Model</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Source Repositories</strong>
+        <ul class="footer-links">
+          <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
+          <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
+          <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+  <div id="copy-status" class="sr-only" aria-live="polite"></div>
+</body>
+</html>
