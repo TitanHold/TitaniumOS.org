@@ -64,8 +64,8 @@
         <figure class="diagram-figure">
           <img src="assets/img/offutt-flow.svg" alt="Offutt architecture flow showing air-gapped offutt-ctl signing, stateless offutt-server verification and LocalFS or S3/R2 storage, and TitaniumOS update_engine verification" width="960" height="340">
           <figcaption>
-            <code>offutt-server</code> loads only the public Ed25519 key (<code>offutt-ed25519.pub</code>) and serves A/B full or delta
-            <code>CrAU</code> payloads over HTTPS.
+            <code>offutt-server</code> verifies both public catalog keys (<code>offutt-ed25519.pub</code> + FIPS 204
+            <code>offutt-mldsa87.pub</code>) and serves A/B full or delta <code>CrAU</code> payloads over TLS 1.3 (<code>X25519MLKEM768</code>).
           </figcaption>
         </figure>
       </div>
@@ -79,21 +79,21 @@
 
         <div class="grid-3">
           <div class="card">
-            <span class="meta-tag">Catalog Authority</span>
-            <h3>Ed25519 + Anti-Freeze TTL</h3>
+            <span class="meta-tag">Hybrid Catalog Authority</span>
+            <h3>Ed25519 + ML-DSA-87 &amp; TTL</h3>
             <p>
-              <code>catalog.json</code> is wrapped in a canonical <code>SignedCatalogEnvelope</code> signed offline with Ed25519.
-              <code>offutt-server</code> enforces monotonic <code>epoch</code> progression and returns HTTP <code>503</code> if
-              <code>expires_at</code> lapses, neutralizing freeze attacks.
+              <code>catalog.json</code> is wrapped in a canonical schema v2 <code>SignedCatalogEnvelope</code> signed offline
+              with both Ed25519 and NIST FIPS 204 <strong>ML-DSA-87</strong>. <code>offutt-server</code> enforces monotonic
+              <code>epoch</code> progression and returns HTTP <code>503</code> if <code>expires_at</code> lapses.
             </p>
           </div>
           <div class="card">
             <span class="meta-tag">Device Verification</span>
-            <h3>RSA-4096 + Anti-Rollback</h3>
+            <h3>RSA-4096 + SHA-512 + Rollback</h3>
             <p>
-              Payloads include PKCS#1 v1.5 SHA-256 <code>MetadataSignatureRsa</code> checked by ChromiumOS <code>update_engine</code>
-              against read-only <code>dm-verity</code> keys in <code>/usr/share/update_engine/</code>, plus channel
-              <code>min_allowed_version</code> floors.
+              Payloads carry PKCS#1 v1.5 SHA-256 <code>MetadataSignatureRsa</code>, streaming <strong>SHA-512</strong> + SHA-256
+              digests, and pinned <code>offutt-mldsa87.pub</code> / <code>offutt-ed25519.pub</code> keys inside
+              <code>dm-verity</code> <code>/usr/share/update_engine/</code>, plus <code>min_allowed_version</code> floors.
             </p>
           </div>
           <div class="card">
@@ -172,7 +172,10 @@
                   MetadataSignatureRsa="..."
                   IsDeltaPayload="true"
                   MaxDaysToScatter="7"
-                  DisablePayloadBackoff="false"/&gt;
+                  DisablePayloadBackoff="false"
+                  OffuttSha512="..."
+                  OffuttSignatureEd25519="..."
+                  OffuttSignatureMlDsa87="..."/&gt;
         &lt;/actions&gt;
       &lt;/manifest&gt;
     &lt;/updatecheck&gt;
@@ -184,13 +187,15 @@
           <div class="tab-panel" role="tabpanel" id="panel-catalog" aria-labelledby="tab-catalog" hidden>
             <div class="code-block">
               <div class="code-header">
-                <span>GET /api/v1/catalog.json (SignedCatalogEnvelope)</span>
+                <span>GET /api/v1/catalog.json (SignedCatalogEnvelope v2)</span>
                 <button type="button" class="copy-btn" data-label="Copy">Copy</button>
               </div>
               <pre><code>{
-  "catalog_json": "{\"schema_version\":1,\"epoch\":12,\"app_id\":\"{717A4105-A3D6-46E2-9E41-717A41050001}\",\"board\":\"amd64-titanium\",...}",
+  "catalog_json": "{\"schema_version\":2,\"epoch\":12,\"app_id\":\"{717A4105-A3D6-46E2-9E41-717A41050001}\",\"board\":\"amd64-titanium\",...}",
   "signature_ed25519": "Base64(Ed25519(catalog_json))",
-  "key_id": "a1b2c3d4e5f60718"
+  "key_id": "a1b2c3d4e5f60718",
+  "signature_ml_dsa_87": "Base64(ML-DSA-87(catalog_json))",
+  "pqc_key_id": "c3d4e5f60718a1b2"
 }</code></pre>
             </div>
           </div>
@@ -211,15 +216,15 @@
                   </tr>
                   <tr>
                     <td><code>GET /api/v1/channels</code></td>
-                    <td>JSON summary of <code>stable</code>, <code>beta</code>, <code>alpha</code>, and <code>canary</code> tracks plus active epoch.</td>
+                    <td>JSON summary of <code>stable</code>, <code>beta</code>, <code>alpha</code>, and <code>canary</code> tracks plus <code>key_id</code>, <code>pqc_key_id</code>, and active epoch.</td>
                   </tr>
                   <tr>
                     <td><code>GET /api/v1/channels/{channel}/latest</code></td>
-                    <td>Latest release metadata, SHA-256 digests, and Ed25519 catalog signature reference.</td>
+                    <td>Latest release metadata, SHA-256 &amp; SHA-512 digests, and dual Ed25519 + ML-DSA-87 catalog signatures.</td>
                   </tr>
                   <tr>
                     <td><code>GET /api/v1/catalog.json</code></td>
-                    <td>Raw <code>SignedCatalogEnvelope</code> for independent mirrors and auditors.</td>
+                    <td>Raw schema v2 <code>SignedCatalogEnvelope</code> for independent mirrors and auditors.</td>
                   </tr>
                   <tr>
                     <td><code>GET /payloads/{filename}</code></td>
@@ -256,6 +261,8 @@ offutt-ctl init-catalog \
   --app-id '{717A4105-A3D6-46E2-9E41-717A41050001}' \
   --board amd64-titanium \
   --ed25519-key ./offutt-keys/offutt-ed25519.key \
+  --mldsa87-key ./offutt-keys/offutt-mldsa87.key \
+  --mldsa87-pubkey ./offutt-keys/offutt-mldsa87.pub \
   --rsa-pubkey ./offutt-keys/update-payload-key.pub.pem \
   --out ./catalog.json
 offutt-ctl publish \
@@ -263,6 +270,8 @@ offutt-ctl publish \
   --file ./titaniumos-2026.12.05.0-full.bin \
   --rsa-key ./offutt-keys/update-payload-key.pem \
   --ed25519-key ./offutt-keys/offutt-ed25519.key \
+  --mldsa87-key ./offutt-keys/offutt-mldsa87.key \
+  --mldsa87-pubkey ./offutt-keys/offutt-mldsa87.pub \
   --storage-dir /var/lib/offutt/payloads
 offutt-server /etc/offutt/offutt.toml</code></pre>
         </div>

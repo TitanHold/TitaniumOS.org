@@ -125,7 +125,7 @@
                   Integrity, forced signed modules, strict IOMMU DMA isolation, and memory zeroing on allocation and free.
                 </p>
                 <ul class="clean-list">
-                  <li>Compiles out 32-bit compat (<code>IA32_EMULATION</code>/<code>COMPAT</code>), <code>DEBUG_FS</code>, <code>KPROBES</code>, <code>io_uring</code>, <code>kexec</code>, <code>NTFS3</code>, <code>BT</code>, and <code>USB4</code>.</li>
+                  <li>Compiles out 32-bit compat (<code>IA32_EMULATION</code>/<code>COMPAT</code>), <code>DEBUG_FS</code>, <code>KPROBES</code>, <code>io_uring</code>, <code>kexec</code>, <code>NTFS3</code>, <code>BT</code>, <code>USB4</code>, and legacy weak ciphers (<code>MD4</code>/<code>DES</code>/<code>ARC4</code>/<code>Blowfish</code>/<code>CAST</code>) while enabling 256-bit <code>SHA-512</code>/<code>SHA-3</code> hygiene.</li>
                   <li>Applies GrapheneOS <code>hardened_malloc</code> (<code>CONFIG_SEAL_METADATA=true</code>) to core system daemons and enforces USBGuard rules.</li>
                   <li>Preserves <code>CONFIG_USER_NS</code>, <code>seccomp</code>, and Chromium's native PartitionAlloc MiraclePtr.</li>
                 </ul>
@@ -151,7 +151,7 @@
                 </p>
                 <ul class="clean-list">
                   <li>V8 JIT off (<code>DefaultJavaScriptJitSetting: 2</code>), PDFium V8/XFA &amp; NaCl compiled out, extensions blocked by default.</li>
-                  <li>Forces <code>SitePerProcess</code>, <code>HttpsOnlyMode</code>, and Quad9 DNS-over-HTTPS.</li>
+                  <li>Forces <code>SitePerProcess</code>, <code>HttpsOnlyMode</code>, <code>PostQuantumKeyAgreementEnabled</code> (<code>X25519MLKEM768</code>), <code>EncryptedClientHello</code>, and Quad9 DNS-over-HTTPS.</li>
                   <li>Blocks WebGL, WebGPU, WebUSB, Bluetooth, printing, audio/video capture, and non-proxied WebRTC IPs by default.</li>
                 </ul>
               </div>
@@ -248,7 +248,7 @@
                 <td><strong>OTA Updates</strong></td>
                 <td>Google Omaha servers</td>
                 <td>Signed anti-freeze OTA server</td>
-                <td class="status-yes">Offutt: Ed25519 catalog + RSA-4096 payload + TTL</td>
+                <td class="status-yes">Offutt: hybrid Ed25519 + ML-DSA-87 + SHA-512 + RSA-4096 + TTL</td>
               </tr>
               <tr>
                 <td><strong>Verified Boot &amp; USB</strong></td>
@@ -260,13 +260,19 @@
                 <td><strong>Kernel Surface</strong></td>
                 <td>32-bit compat, debugfs, BT, USB4, NTFS3 enabled</td>
                 <td>KSPP + Clang CFI + hardened attack surface</td>
-                <td class="status-yes">CFI + slab zeroing; IA32_EMULATION/debugfs/BT/USB4 off</td>
+                <td class="status-yes">CFI + slab zeroing; IA32_EMULATION/debugfs/BT/USB4 off; 256-bit crypto</td>
               </tr>
               <tr>
                 <td><strong>Browser Security</strong></td>
                 <td>JIT &amp; PDFium JS enabled; extensions allowed</td>
                 <td>Vanadium (JIT off, PDFium hardened, no extensions)</td>
-                <td class="status-yes">JIT &amp; PDFium V8/XFA off, extensions blocked, DoH, no WebGPU</td>
+                <td class="status-yes">JIT &amp; PDFium V8/XFA off, extensions blocked, X25519MLKEM768, ECH, DoH</td>
+              </tr>
+              <tr>
+                <td><strong>Post-Quantum Defense</strong></td>
+                <td>Classical signatures &amp; legacy ciphers intact</td>
+                <td>PQC TLS 1.3 key agreement + 256-bit crypto</td>
+                <td class="status-yes">X25519MLKEM768 + ECH, Offutt ML-DSA-87 + SHA-512, kernel 256-bit hygiene</td>
               </tr>
               <tr>
                 <td><strong>Network &amp; VMs</strong></td>
@@ -288,8 +294,9 @@
             <h2>Offutt Update Infrastructure</h2>
             <p>
               Written in pure Rust using Axum and Tokio, <strong>Offutt</strong> implements ChromiumOS's Omaha v3 endpoint
-              at <code>https://offutt.ca/service/update2</code> backed by offline Ed25519-signed catalogs, RSA-4096
-              payload signatures, anti-freeze expiration checks, and privacy-preserving aggregate metrics.
+              at <code>https://offutt.ca/service/update2</code> backed by offline hybrid <strong>Ed25519 + FIPS 204
+              ML-DSA-87</strong> signed catalogs, streaming <strong>SHA-512</strong> &amp; RSA-4096 payload signatures,
+              anti-freeze expiration checks, and privacy-preserving aggregate metrics.
             </p>
             <p>
               <a class="btn btn-primary" href="offutt.html">Read Offutt Protocol &amp; CLI Docs</a>

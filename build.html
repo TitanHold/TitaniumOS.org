@@ -63,7 +63,7 @@
           </div>
           <div class="card">
             <h3>Offline Key Storage</h3>
-            <p>Private signing keys (<code>PK</code>/<code>KEK</code>/<code>db</code>, <code>vboot</code>, RSA-4096, Ed25519) should be generated and kept on an air-gapped signing host.</p>
+            <p>Private signing keys (<code>PK</code>/<code>KEK</code>/<code>db</code>, <code>vboot</code>, RSA-4096, Ed25519, FIPS 204 <strong>ML-DSA-87</strong>) should be generated and kept on an air-gapped signing host.</p>
           </div>
         </div>
       </div>
@@ -92,7 +92,8 @@ repo sync -j"$(nproc)"</code></pre>
         <h3>2. Generate Owner Signing Keys</h3>
         <p>
           <code>generate-keys.sh</code> generates RSA-4096 UEFI Secure Boot keys (<code>PK</code>, <code>KEK</code>, <code>db</code>),
-          ChromiumOS <code>vboot</code> keys, and Offutt Ed25519 + RSA-4096 OTA keys under <code>umask 077</code>.
+          ChromiumOS <code>vboot</code> keys, and Offutt hybrid <strong>Ed25519 + ML-DSA-87</strong> + RSA-4096 OTA keys under
+          <code>umask 077</code> (pass <code>--offutt-ctl</code> when using OpenSSL &lt; 3.5).
         </p>
         <div class="code-block">
           <div class="code-header">
@@ -101,7 +102,8 @@ repo sync -j"$(nproc)"</code></pre>
           </div>
           <pre><code>./src/overlays/overlay-amd64-titanium-repo/scripts/generate-keys.sh \
   --out-dir ./titaniumos-keys \
-  --bits 4096</code></pre>
+  --bits 4096 \
+  --offutt-ctl /path/to/offutt-ctl</code></pre>
         </div>
 
         <h3>3. Build Verified Image &amp; Publish to Offutt</h3>

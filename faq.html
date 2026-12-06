@@ -105,10 +105,11 @@
             <summary>How does Offutt protect devices if the update server itself is compromised?</summary>
             <div class="faq-body">
               <p>
-                <code>offutt-server</code> holds <strong>no private signing keys</strong>. Both the Ed25519 catalog key and RSA-4096
-                payload key remain on an air-gapped signing host. Devices verify <code>MetadataSignatureRsa</code> and SHA-256 digests
-                against public keys embedded inside the read-only <code>dm-verity</code> root partition, while Offutt catalogs
-                enforce strict <code>expires_at</code> anti-freeze windows and monotonic epochs.
+                <code>offutt-server</code> holds <strong>no private signing keys</strong>. The Ed25519 catalog key, FIPS 204
+                <strong>ML-DSA-87</strong> post-quantum key, and RSA-4096 payload key remain on an air-gapped signing host.
+                Payloads carry <code>MetadataSignatureRsa</code> plus streaming <strong>SHA-512</strong> &amp; SHA-256 digests and
+                hybrid Ed25519 + ML-DSA-87 signatures checked against public keys inside read-only <code>dm-verity</code> storage,
+                while Offutt catalogs enforce strict <code>expires_at</code> anti-freeze windows and monotonic epochs.
               </p>
             </div>
           </details>
@@ -135,6 +136,24 @@
                 with USBGuard peripheral allowlisting and NTS-authenticated <code>chrony</code>. Deployments that need no Linux VMs
                 at all can build with <code>profiles/appliance</code> to omit KVM and <code>crosvm</code> completely, while custom
                 builds can re-enable specific Tier 2 USE flags as required.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>What post-quantum cryptography (PQC) defenses does TitaniumOS implement?</summary>
+            <div class="faq-body">
+              <p>
+                TitaniumOS and Offutt pair transport, update-signing, and symmetric protections against both passive
+                &ldquo;Harvest Now, Decrypt Later&rdquo; capture and future quantum signature forgery: (1) managed browser
+                policy enforces <code>PostQuantumKeyAgreementEnabled</code> (hybrid TLS 1.3 <code>X25519MLKEM768</code>),
+                <code>SSLVersionMin: &quot;tls1.2&quot;</code>, and <code>EncryptedClientHello</code>; (2) Offutt schema v2 signs
+                every catalog and release with mandatory dual <strong>Ed25519 + NIST FIPS 204 ML-DSA-87</strong> signatures and
+                streaming <strong>SHA-512</strong> digests alongside <code>MetadataSignatureRsa</code>; and (3) Linux 6.6 enables
+                256-bit <code>SHA-512</code>/<code>SHA-3</code>/<code>AES-XTS</code>/<code>ChaCha20-Poly1305</code> while compiling
+                out legacy weak ciphers (<code>MD4</code>, <code>DES</code>, <code>3DES</code>, <code>Blowfish</code>, <code>CAST</code>,
+                <code>ARC4</code>). Commodity UEFI Secure Boot (<code>PK</code>/<code>KEK</code>/<code>db</code>) and ChromiumOS
+                <code>vboot</code> still rely on RSA firmware checks until x86_64 motherboard firmware standardizes PQC boot verification.
               </p>
             </div>
           </details>

@@ -40,8 +40,8 @@
         <p class="eyebrow">Deployment &amp; Verification · Board: amd64-titanium</p>
         <h1>Installing &amp; Verifying TitaniumOS</h1>
         <p class="lead">
-          Never trust an image or OTA archive on transport security alone. Verify SHA-256 checksums and Ed25519/RSA-4096
-          signatures before flashing, and enroll owner UEFI Secure Boot keys.
+          Never trust an image or OTA archive on transport security alone. Verify SHA-512 / SHA-256 digests and hybrid
+          Ed25519 + FIPS 204 ML-DSA-87 + RSA-4096 signatures before flashing, and enroll owner UEFI Secure Boot keys.
         </p>
       </div>
     </section>
@@ -89,35 +89,38 @@
         <div class="section-head">
           <h2>Cryptographic Release Verification</h2>
           <p class="section-sub">
-            Fetch the signed catalog envelope from Offutt and verify both the Ed25519 catalog signature and RSA-4096 payload
-            metadata signature locally with <code>offutt-ctl</code>.
+            Fetch the signed catalog envelope from Offutt and verify the hybrid Ed25519 + FIPS 204 ML-DSA-87 catalog signatures,
+            streaming SHA-512 / SHA-256 digests, and RSA-4096 payload metadata signatures locally with <code>offutt-ctl</code>.
           </p>
         </div>
 
         <div class="code-block">
           <div class="code-header">
-            <span>1. Download and verify signed Offutt catalog</span>
+            <span>1. Download and verify hybrid-signed Offutt catalog</span>
             <button type="button" class="copy-btn" data-label="Copy">Copy</button>
           </div>
           <pre><code>curl -fsSLO https://offutt.ca/api/v1/catalog.json
 offutt-ctl verify-catalog \
   --catalog ./catalog.json \
-  --pubkey ./offutt-ed25519.pub</code></pre>
+  --pubkey ./offutt-ed25519.pub \
+  --mldsa87-pubkey ./offutt-mldsa87.pub</code></pre>
         </div>
 
         <div class="code-block">
           <div class="code-header">
-            <span>2. Verify SHA-256, RSA-4096 metadata, and Ed25519 payload signatures</span>
+            <span>2. Verify SHA-512, RSA-4096 metadata, Ed25519, and ML-DSA-87 payload signatures</span>
             <button type="button" class="copy-btn" data-label="Copy">Copy</button>
           </div>
           <pre><code>offutt-ctl verify-payload \
   --file ./titaniumos-2026.12.05.0-full.bin \
   --rsa-pubkey ./update-payload-key.pub.pem \
   --ed25519-pubkey ./offutt-ed25519.pub \
+  --mldsa87-pubkey ./offutt-mldsa87.pub \
   --metadata-size &lt;METADATA_SIZE_FROM_CATALOG&gt; \
   --metadata-sig &lt;METADATA_SIGNATURE_RSA&gt; \
   --payload-sig &lt;PAYLOAD_SIGNATURE_ED25519&gt; \
-  --expected-sha256 &lt;SHA256_HEX&gt;</code></pre>
+  --mldsa87-sig &lt;PAYLOAD_SIGNATURE_ML_DSA_87&gt; \
+  --expected-sha512 &lt;SHA512_HEX&gt;</code></pre>
         </div>
       </div>
     </section>

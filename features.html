@@ -98,6 +98,7 @@
               <li><code>CONFIG_SLAB_FREELIST_RANDOM=y</code>, <code>SLAB_FREELIST_HARDENED=y</code>, <code>SHUFFLE_PAGE_ALLOCATOR=y</code>, <code>KFENCE=y</code></li>
               <li><code>CONFIG_INTEL_IOMMU_DEFAULT_ON=y</code> &amp; <code>CONFIG_AMD_IOMMU=y</code> with <code>efi=disable_early_pci_dma</code></li>
               <li>Disabled attack surface: <code>IA32_EMULATION</code>/<code>COMPAT</code>, <code>STAGING</code>, <code>DEBUG_FS</code>, <code>KPROBES</code>, <code>FTRACE</code>, <code>X86_MSR</code>, <code>io_uring</code>, <code>userfaultfd</code>, <code>kexec</code>, <code>NTFS3</code>/<code>CIFS</code>, <code>BT</code>, <code>USB4</code></li>
+              <li>Post-quantum crypto hygiene: enables <code>CONFIG_CRYPTO_SHA512=y</code>, <code>SHA3</code>, <code>AES</code>, <code>XTS</code>, <code>CHACHA20POLY1305</code>; disables legacy <code>MD4</code>, <code>DES</code>, <code>3DES</code>, <code>BLOWFISH</code>, <code>CAST5/6</code>, and <code>ARC4</code></li>
             </ul>
           </div>
           <div class="card">
@@ -176,6 +177,11 @@ kernel.perf_event_paranoid = 3</code></pre>
                 <td><code>HttpsOnlyMode</code> &amp; <code>DnsOverHttpsMode</code></td>
                 <td><code>force_enabled</code> / <code>secure</code></td>
                 <td>Forces HTTPS navigation and encrypted Quad9 DoH DNS resolution.</td>
+              </tr>
+              <tr>
+                <td><code>PostQuantumKeyAgreementEnabled</code>, <code>SSLVersionMin</code>, &amp; <code>EncryptedClientHello</code></td>
+                <td><code>true</code> / <code>tls1.2</code> / enabled</td>
+                <td>Enforces hybrid TLS 1.3 <code>X25519MLKEM768</code> key exchange, blocks SSL/TLS 1.0/1.1 downgrades, and encrypts SNI metadata against Harvest Now, Decrypt Later capture.</td>
               </tr>
               <tr>
                 <td><code>Disable3DAPIs</code> &amp; <code>--disable-webgl</code></td>
