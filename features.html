@@ -66,11 +66,12 @@
             </p>
           </div>
           <div class="card">
-            <h3>Stripped Telemetry &amp; Crash Uploaders</h3>
+            <h3>Stripped Telemetry, Probes, &amp; NTS Time</h3>
             <p>
-              Portage profile <code>package.mask</code> blocks <code>chromeos-base/crash-reporter</code>,
-              <code>google-breakpad</code>, <code>rlz</code>, and <code>feedback</code>. The ChromiumOS build profile enforces
-              <code>-metrics_uploader -rlz -crash_reporting -google_apis</code> globally.
+              Portage <code>package.mask</code> blocks <code>missive</code>, <code>featured</code>, <code>private_computing</code>,
+              <code>drivefs</code>, <code>crash-reporter</code>, <code>google-breakpad</code>, <code>rlz</code>, and
+              <code>feedback</code>. Patch <code>0005</code> disables Google captive-portal &amp; <code>tlsdate</code> probes in
+              favor of NTS-authenticated <code>chrony</code> (<code>time.cloudflare.com</code>, <code>nts.netnod.se</code>).
             </p>
           </div>
         </div>
@@ -96,16 +97,16 @@
               <li><code>CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y</code> &amp; <code>CONFIG_INIT_ON_FREE_DEFAULT_ON=y</code></li>
               <li><code>CONFIG_SLAB_FREELIST_RANDOM=y</code>, <code>SLAB_FREELIST_HARDENED=y</code>, <code>SHUFFLE_PAGE_ALLOCATOR=y</code>, <code>KFENCE=y</code></li>
               <li><code>CONFIG_INTEL_IOMMU_DEFAULT_ON=y</code> &amp; <code>CONFIG_AMD_IOMMU=y</code> with <code>efi=disable_early_pci_dma</code></li>
-              <li>Disabled attack surface: <code>io_uring</code>, <code>userfaultfd</code>, <code>kexec</code>, <code>hibernation</code>, <code>/dev/mem</code>, <code>vsyscall=none</code></li>
+              <li>Disabled attack surface: <code>IA32_EMULATION</code>/<code>COMPAT</code>, <code>STAGING</code>, <code>DEBUG_FS</code>, <code>KPROBES</code>, <code>FTRACE</code>, <code>X86_MSR</code>, <code>io_uring</code>, <code>userfaultfd</code>, <code>kexec</code>, <code>NTFS3</code>/<code>CIFS</code>, <code>BT</code>, <code>USB4</code></li>
             </ul>
           </div>
           <div class="card">
-            <h3>Userspace Allocators &amp; Toolchain Hardening</h3>
+            <h3>Userspace Allocators, Toolchain, &amp; USBGuard</h3>
             <ul class="clean-list">
               <li><strong>Toolchain CFLAGS</strong>: <code>-fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection -fcf-protection=full</code></li>
               <li><strong>Linker LDFLAGS</strong>: <code>-Wl,-z,relro,-z,now,-z,noexecstack</code></li>
-              <li><strong>System Daemons</strong>: GrapheneOS <code>hardened_malloc</code> built with <code>CONFIG_SEAL_METADATA=true</code>, applied via <code>with-hardened-malloc</code> to <code>update_engine</code>, <code>shill</code>, <code>cryptohomed</code>, <code>chapsd</code>, <code>crosvm</code>, <code>trunksd</code>, and <code>attestationd</code>.</li>
-              <li><strong>Chromium Processes</strong>: PartitionAlloc + BackupRefPtr (MiraclePtr) + Clang ThinLTO CFI.</li>
+              <li><strong>System Daemons</strong>: GrapheneOS <code>hardened_malloc</code> (<code>CONFIG_SEAL_METADATA=true</code>) via <code>with-hardened-malloc</code> on <code>update_engine</code>, <code>shill</code>, <code>cryptohomed</code>, <code>chapsd</code>, <code>crosvm</code>, <code>trunksd</code>, and <code>attestationd</code>.</li>
+              <li><strong>USBGuard (<code>/etc/usbguard/rules.conf</code>)</strong>: Permits internal root hubs and wired boot HID keyboards/mice while blocking untrusted USB mass storage and network dongles by default.</li>
             </ul>
           </div>
         </div>
@@ -137,7 +138,7 @@ kernel.perf_event_paranoid = 3</code></pre>
           <h2>Hardened Chromium (Vanadium-Equivalent)</h2>
           <p class="section-sub">
             Managed policies in <code>/etc/chromium/policies/managed/titaniumos-hardening.json</code> and compile-time GN args
-            strip Google APIs and harden renderer attack surfaces.
+            strip Google APIs, PDFium scripting, extensions, and high-CVE subsystems.
           </p>
         </div>
 
@@ -145,7 +146,7 @@ kernel.perf_event_paranoid = 3</code></pre>
           <table class="data-table">
             <thead>
               <tr>
-                <th scope="col">Policy / Flag</th>
+                <th scope="col">Policy / GN Flag</th>
                 <th scope="col">Value</th>
                 <th scope="col">Security Effect</th>
               </tr>
@@ -155,6 +156,16 @@ kernel.perf_event_paranoid = 3</code></pre>
                 <td><code>DefaultJavaScriptJitSetting</code></td>
                 <td><code>2</code> (Block by default)</td>
                 <td>Disables V8 JIT compiler globally while allowing per-site opt-in for trusted apps.</td>
+              </tr>
+              <tr>
+                <td><code>pdf_enable_v8</code> &amp; <code>pdf_enable_xfa</code></td>
+                <td><code>false</code></td>
+                <td>Strips PDFium's embedded V8 JavaScript and XFA XML engines while preserving static PDF rendering.</td>
+              </tr>
+              <tr>
+                <td><code>ExtensionInstallBlocklist</code></td>
+                <td><code>["*"]</code></td>
+                <td>Blocks browser extensions by default (matching Vanadium) with explicit owner allowlisting support.</td>
               </tr>
               <tr>
                 <td><code>SitePerProcess</code></td>
@@ -177,9 +188,9 @@ kernel.perf_event_paranoid = 3</code></pre>
                 <td>Prevents local LAN/interface IP address enumeration via WebRTC ICE candidates.</td>
               </tr>
               <tr>
-                <td>WebUSB / Bluetooth / Serial / Sensors</td>
-                <td><code>2</code> (Block all)</td>
-                <td>Prevents silent hardware device access without explicit site exception.</td>
+                <td>WebUSB / Bluetooth / Printing / Capture</td>
+                <td><code>2</code> / <code>false</code></td>
+                <td>Blocks hardware peripherals, printing/CUPS, webcam video, and microphone audio capture by default.</td>
               </tr>
             </tbody>
           </table>
@@ -193,7 +204,7 @@ kernel.perf_event_paranoid = 3</code></pre>
           <span class="meta-tag">Pillar 04</span>
           <h2>Network Privacy &amp; crosvm VM Isolation</h2>
           <p class="section-sub">
-            Enforced at network startup by <code>titaniumos-net-hardening.conf</code> and documented in <code>vm-hardening.json</code>.
+            Enforced at network startup by <code>titaniumos-net-hardening.conf</code> and configurable via Workstation vs. Browser-Appliance profiles.
           </p>
         </div>
 
@@ -208,12 +219,54 @@ kernel.perf_event_paranoid = 3</code></pre>
             </p>
           </div>
           <div class="card">
-            <h3>MAC Randomization &amp; Locked crosvm</h3>
+            <h3>MAC Randomization &amp; Appliance Profile</h3>
             <p>
-              <code>shill</code> enforces <code>WiFi.ScanMACPolicy=Random</code> alongside locally-administered randomized interface
-              MACs prior to association. Guest <code>crosvm</code> instances disable 3D virgl GPU acceleration, USB passthrough, and
-              clipboard sharing by default, layered with explicit seccomp-bpf syscall denials.
+              <code>shill</code> enforces <code>WiFi.ScanMACPolicy=Random</code> alongside randomized interface MACs prior to
+              association. Workstation builds lock down <code>crosvm</code> (virgl 3D, USB passthrough, and clipboard off by
+              default), while <code>profiles/appliance</code> omits KVM/<code>crosvm</code> altogether.
             </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="exclusions">
+      <div class="container">
+        <div class="section-head">
+          <span class="meta-tag meta-tag-neutral">Attack Surface Reduction</span>
+          <h2>Dropped ChromiumOS Subsystems &amp; Preserved Invariants</h2>
+          <p class="section-sub">
+            Every excluded daemon, GN feature, and kernel driver is enforced by <code>scripts/verify-repo.py</code> and documented in <code>docs/EXCLUSIONS.md</code>.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>Tier 1 Unconditional Drops</h3>
+            <ul class="clean-list">
+              <li><code>missive</code>, <code>featured</code>, <code>private_computing</code>, <code>drivefs</code>, <code>ml</code>/<code>odml</code>, <code>federated-service</code></li>
+              <li>Enterprise AD/SMB/RMA (<code>authpolicyd</code>, <code>smbprovider</code>, <code>smbfs</code>, <code>oobe_config</code>, <code>rmad</code>, <code>diagnostics</code>)</li>
+              <li>Dead hardware &amp; LAN broadcast (<code>hiberman</code>, <code>p2p</code>, <code>avahi</code>, <code>hammerd</code>, <code>hps</code>, <code>modemmanager</code>)</li>
+              <li>Archive FUSE auto-mounters (<code>rar2fs</code>, <code>fuse-zip</code>, <code>avfs</code>) &amp; Chrome NaCl/Assistant/Nearby/VR</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Tier 2 Hardened Defaults</h3>
+            <ul class="clean-list">
+              <li>Bluetooth (<code>bluez</code>/<code>floss</code>/<code>CONFIG_BT</code>) &amp; webcam (<code>cros-camera</code>/<code>uvcvideo</code>) disabled</li>
+              <li>Printing &amp; scanning (<code>cups</code>, <code>cups_proxy</code>, <code>lorgnette</code>, <code>sane-backends</code>) masked</li>
+              <li>Thunderbolt / USB4 PCIe tunneling blocked + USBGuard policy</li>
+              <li>Browser-Appliance profile (<code>profiles/appliance</code>) stripping KVM &amp; <code>crosvm</code></li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Preserved Sandboxing (Never Dropped)</h3>
+            <ul class="clean-list">
+              <li><code>CONFIG_USER_NS=y</code>, <code>CONFIG_SECCOMP_FILTER=y</code>, and <code>minijail</code></li>
+              <li>Local TPM 2.0 stack (<code>trunksd</code>, <code>tpm_managerd</code>, <code>cryptohomed</code>, <code>chapsd</code>)</li>
+              <li><code>update_engine</code> + <code>vboot</code> + mandatory <code>dm-verity</code></li>
+              <li>Chromium native <code>PartitionAlloc</code> + <code>BackupRefPtr</code> (MiraclePtr)</li>
+            </ul>
           </div>
         </div>
       </div>

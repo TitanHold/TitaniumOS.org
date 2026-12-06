@@ -101,16 +101,15 @@
                   <code>cryptohome</code> AuthFactors.
                 </p>
                 <ul class="clean-list">
-                  <li>Masks <code>crash-reporter</code>, <code>google-breakpad</code>, <code>rlz</code>, and <code>feedback</code> in Portage.</li>
-                  <li>Neutralizes <code>metrics_daemon</code> upload loops and sets <code>MetricsReportingEnabled: false</code>.</li>
+                  <li>Masks <code>missive</code>, <code>featured</code>, <code>private_computing</code>, <code>drivefs</code>, <code>crash-reporter</code>, <code>rlz</code>, and <code>feedback</code>.</li>
+                  <li>Strips captive-portal &amp; <code>tlsdate</code> probes in favor of NTS-authenticated <code>chrony</code>.</li>
                   <li>Pins <code>update_engine</code> strictly to HTTPS on <code>offutt.ca</code> without machine IDs.</li>
                 </ul>
               </div>
               <div class="card">
                 <h3>Overlay Components</h3>
                 <p><code>chromeos-base/titaniumos-offutt-config</code></p>
-                <p><code>patches/chromiumos/0001-oobe-local-offline-accounts.patch</code></p>
-                <p><code>patches/chromiumos/0003-disable-telemetry-metrics-rlz.patch</code></p>
+                <p><code>patches/chromiumos/0001</code>, <code>0003</code>, &amp; <code>0005</code></p>
                 <p><a href="features.html#pillar-degoogling">Read full technical breakdown</a></p>
               </div>
             </div>
@@ -126,15 +125,15 @@
                   Integrity, forced signed modules, strict IOMMU DMA isolation, and memory zeroing on allocation and free.
                 </p>
                 <ul class="clean-list">
-                  <li>Disables dangerous kernel attack surface: <code>io_uring</code>, <code>userfaultfd</code>, <code>kexec</code>, <code>/dev/mem</code>, and <code>vsyscall</code>.</li>
-                  <li>Applies GrapheneOS <code>hardened_malloc</code> (<code>CONFIG_SEAL_METADATA=true</code>) to core system daemons.</li>
-                  <li>Preserves Chromium's native PartitionAlloc BackupRefPtr (MiraclePtr) without allocator collision.</li>
+                  <li>Compiles out 32-bit compat (<code>IA32_EMULATION</code>/<code>COMPAT</code>), <code>DEBUG_FS</code>, <code>KPROBES</code>, <code>io_uring</code>, <code>kexec</code>, <code>NTFS3</code>, <code>BT</code>, and <code>USB4</code>.</li>
+                  <li>Applies GrapheneOS <code>hardened_malloc</code> (<code>CONFIG_SEAL_METADATA=true</code>) to core system daemons and enforces USBGuard rules.</li>
+                  <li>Preserves <code>CONFIG_USER_NS</code>, <code>seccomp</code>, and Chromium's native PartitionAlloc MiraclePtr.</li>
                 </ul>
               </div>
               <div class="card">
                 <h3>Hardening Artifacts</h3>
                 <p><code>kernel/configs/titaniumos-amd64-hardening.config</code></p>
-                <p><code>files/99-titaniumos-kspp.conf</code></p>
+                <p><code>files/99-titaniumos-kspp.conf</code> &amp; <code>usbguard-rules.conf</code></p>
                 <p><code>sys-libs/hardened_malloc/hardened_malloc-13.ebuild</code></p>
                 <p><a href="features.html#pillar-kernel">Inspect sysctls &amp; Kconfig</a></p>
               </div>
@@ -145,15 +144,15 @@
             <div class="tab-panel-grid">
               <div>
                 <span class="meta-tag">Vanadium-Equivalent</span>
-                <h3>JIT Disabled by Default &amp; Strict Site Isolation</h3>
+                <h3>JIT &amp; PDFium Scripting Off by Default</h3>
                 <p>
                   Because ChromiumOS centers on the browser, TitaniumOS enforces managed policies and GN compile flags modeled
-                  directly after GrapheneOS Vanadium to neutralize renderer JIT and hardware API exploitation paths.
+                  directly after GrapheneOS Vanadium to neutralize renderer JIT, PDF, extension, and hardware API exploit paths.
                 </p>
                 <ul class="clean-list">
-                  <li>V8 JIT disabled globally (<code>DefaultJavaScriptJitSetting: 2</code>) with explicit per-site opt-in.</li>
+                  <li>V8 JIT off (<code>DefaultJavaScriptJitSetting: 2</code>), PDFium V8/XFA &amp; NaCl compiled out, extensions blocked by default.</li>
                   <li>Forces <code>SitePerProcess</code>, <code>HttpsOnlyMode</code>, and Quad9 DNS-over-HTTPS.</li>
-                  <li>Blocks WebGL, WebGPU, WebBluetooth, WebUSB, WebSerial, Sensors, and non-proxied WebRTC IPs by default.</li>
+                  <li>Blocks WebGL, WebGPU, WebUSB, Bluetooth, printing, audio/video capture, and non-proxied WebRTC IPs by default.</li>
                 </ul>
               </div>
               <div class="card">
@@ -170,23 +169,23 @@
             <div class="tab-panel-grid">
               <div>
                 <span class="meta-tag">Default-Deny Egress &amp; Sandboxing</span>
-                <h3>Hardened crosvm &amp; Per-Connection MAC Randomization</h3>
+                <h3>Hardened crosvm &amp; Appliance Profile</h3>
                 <p>
                   Network exposure and Linux VM guests are compartmentalized from the host and local network through an immutable
-                  <code>nftables</code> policy, strict <code>crosvm</code> defaults, and randomized Wi-Fi identifiers.
+                  <code>nftables</code> policy, strict <code>crosvm</code> defaults, randomized Wi-Fi MACs, and an optional VM-free appliance profile.
                 </p>
                 <ul class="clean-list">
                   <li>Default-drop inbound firewall; guest VM interfaces (<code>vmtap*</code>, <code>arcbr0</code>) cannot probe RFC1918 LANs or link-local addresses.</li>
                   <li>Enforces randomized scan &amp; association Wi-Fi MAC addresses via <code>shill</code> and <code>randomize-mac.sh</code>.</li>
-                  <li>Disables guest GPU virgl 3D, USB passthrough, and shared clipboard by default with custom seccomp-bpf denials.</li>
+                  <li>Disables guest GPU virgl 3D, USB passthrough, and shared clipboard; <code>profiles/appliance</code> omits KVM/<code>crosvm</code> completely.</li>
                 </ul>
               </div>
               <div class="card">
                 <h3>Isolation Artifacts</h3>
-                <p><code>files/titaniumos-firewall.nft</code></p>
-                <p><code>files/vm-hardening.json</code></p>
+                <p><code>files/titaniumos-firewall.nft</code> &amp; <code>vm-hardening.json</code></p>
                 <p><code>files/crosvm-seccomp-strict.policy</code></p>
-                <p><a href="features.html#pillar-isolation">Examine firewall &amp; VM controls</a></p>
+                <p><code>overlay-amd64-titanium/profiles/appliance/</code></p>
+                <p><a href="features.html#exclusions">Examine dropped subsystems &amp; profiles</a></p>
               </div>
             </div>
           </div>
@@ -240,10 +239,10 @@
                 <td class="status-yes">Offline local TPM2 AuthFactors; Gaia stripped</td>
               </tr>
               <tr>
-                <td><strong>Telemetry &amp; RLZ</strong></td>
-                <td>UMA metrics, crash-reporter, RLZ built in</td>
-                <td>Zero telemetry / analytics</td>
-                <td class="status-yes">Uploaders masked &amp; disabled at build and runtime</td>
+                <td><strong>Telemetry &amp; Time</strong></td>
+                <td>UMA, Finch, PSM, crash-reporter, Google tlsdate</td>
+                <td>Zero telemetry; GrapheneOS NTS time</td>
+                <td class="status-yes">Telemetry masked; captive probes dropped; NTS chrony</td>
               </tr>
               <tr>
                 <td><strong>OTA Updates</strong></td>
@@ -252,28 +251,28 @@
                 <td class="status-yes">Offutt: Ed25519 catalog + RSA-4096 payload + TTL</td>
               </tr>
               <tr>
-                <td><strong>Verified Boot</strong></td>
+                <td><strong>Verified Boot &amp; USB</strong></td>
                 <td>ChromiumOS vboot / dm-verity</td>
-                <td>AVB 2.0 with user-enrolled root key</td>
-                <td class="status-yes">Owner UEFI PK/KEK/db + vboot + mandatory dm-verity</td>
+                <td>AVB 2.0 custom key + USB-C port control</td>
+                <td class="status-yes">Owner UEFI PK/KEK/db + vboot + dm-verity + USBGuard</td>
               </tr>
               <tr>
-                <td><strong>Memory Safety</strong></td>
-                <td>Standard glibc malloc; JIT enabled</td>
-                <td><code>hardened_malloc</code> + MTE/CFI</td>
-                <td class="status-yes"><code>hardened_malloc</code> daemons + Clang CFI + MiraclePtr</td>
+                <td><strong>Kernel Surface</strong></td>
+                <td>32-bit compat, debugfs, BT, USB4, NTFS3 enabled</td>
+                <td>KSPP + Clang CFI + hardened attack surface</td>
+                <td class="status-yes">CFI + slab zeroing; IA32_EMULATION/debugfs/BT/USB4 off</td>
               </tr>
               <tr>
                 <td><strong>Browser Security</strong></td>
-                <td>Standard Chromium defaults</td>
-                <td>Vanadium (JIT off, WebGL/sensors blocked)</td>
-                <td class="status-yes">JIT off by default, strict site isolation, DoH, no WebGPU</td>
+                <td>JIT &amp; PDFium JS enabled; extensions allowed</td>
+                <td>Vanadium (JIT off, PDFium hardened, no extensions)</td>
+                <td class="status-yes">JIT &amp; PDFium V8/XFA off, extensions blocked, DoH, no WebGPU</td>
               </tr>
               <tr>
                 <td><strong>Network &amp; VMs</strong></td>
                 <td>Standard shill &amp; crosvm defaults</td>
                 <td>MAC randomization + profile isolation</td>
-                <td class="status-yes">Random MAC + nftables LAN block + locked crosvm</td>
+                <td class="status-yes">Random MAC + nftables LAN block + locked crosvm / appliance</td>
               </tr>
             </tbody>
           </table>

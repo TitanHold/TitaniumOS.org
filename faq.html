@@ -124,6 +124,20 @@
               </p>
             </div>
           </details>
+
+          <details class="faq-item">
+            <summary>Why are Bluetooth, printing/CUPS, webcam capture, extensions, and 32-bit x86 compat disabled by default?</summary>
+            <div class="faq-body">
+              <p>
+                Those subsystems represent large historical CVE surfaces (kernel compat <code>ioctl</code>s, Bluetooth protocol
+                parsers, IPP/PDF printer filters, and privileged extension APIs) that most security-focused users do not need
+                enabled permanently. TitaniumOS disables them in the default Workstation profile (<code>profiles/base</code>) along
+                with USBGuard peripheral allowlisting and NTS-authenticated <code>chrony</code>. Deployments that need no Linux VMs
+                at all can build with <code>profiles/appliance</code> to omit KVM and <code>crosvm</code> completely, while custom
+                builds can re-enable specific Tier 2 USE flags as required.
+              </p>
+            </div>
+          </details>
         </div>
       </div>
     </section>
