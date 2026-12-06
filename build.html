@@ -136,6 +136,53 @@ repo sync -j"$(nproc)"</code></pre>
         </div>
       </div>
     </section>
+
+    <section class="section" id="patching-lifecycle">
+      <div class="container">
+        <div class="section-head">
+          <h2>Update Cadence, Patch Rebasing, &amp; CVE Monitoring</h2>
+          <p class="section-sub">
+            Modeled after GrapheneOS&rsquo;s clean-rebase discipline over ChromiumOS Stable branches, paired with automated
+            multi-stream vulnerability monitoring.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="meta-tag">Rebase &amp; Manifests</span>
+            <h3>ChromiumOS Stable + Clean Queue</h3>
+            <p>
+              Production builds track upstream ChromiumOS <strong>Stable</strong> (<code>release-R&lt;M&gt;-&lt;P&gt;.B</code>
+              / <code>stabilize-*</code> tags), snapshot exact commit hashes with <code>repo manifest -r</code>, and rebase
+              <code>patches/chromiumos/SERIES</code> linearly via <code>git rebase --onto</code> + <code>DRY_RUN=true apply-patches.sh</code>.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag">Staged Promotion</span>
+            <h3>Canary &rarr; Alpha (N+1 Gate) &rarr; Beta &rarr; Stable</h3>
+            <p>
+              Every release passes CI, an internal <code>alpha</code> synthetic <code>N+1</code> future-upgrade OTA check,
+              and a <code>beta</code> soak before staged Offutt <code>--rollout-pct</code> promotion, bumping
+              <code>--min-version</code> after critical CVEs and refreshing <code>catalog.json</code> every 72&ndash;96 hours.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag meta-tag-neutral">Upstream Feeds</span>
+            <h3>Kconfig-Filtered CVE Triage</h3>
+            <p>
+              Daily monitoring tracks Chrome Releases / Chromium Dash (<code>Stable</code> ChromeOS builds), Linux CNA
+              <code>vulns.git</code> filtered against stripped <code>amd64-titanium</code> paths, Gentoo GLSAs, CISA KEV,
+              <code>GrapheneOS/Vanadium</code> &amp; <code>hardened_malloc</code>, and RustSec <code>cargo audit</code>.
+            </p>
+          </div>
+        </div>
+
+        <p>
+          Read the full engineering guide and triage SLA matrix in
+          <a href="https://github.com/adpaolucci/TitaniumOS/blob/main/docs/UPDATES_AND_PATCHING.md">docs/UPDATES_AND_PATCHING.md</a>.
+        </p>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
