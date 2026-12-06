@@ -82,5 +82,5 @@
 
   <!-- Footer bar -->
   <line x1="28" y1="306" x2="932" y2="306" stroke="#2a3547" stroke-width="1"/>
-  <text x="28" y="330" fill="#9aa7b8" font-family="ui-monospace, monospace" font-size="11">App ID: {717A4105-A3D6-46E2-9E41-717A41050001}  |  Endpoint: https://offutt.titaniumos.org/service/update2  |  License: MIT</text>
+  <text x="28" y="330" fill="#9aa7b8" font-family="ui-monospace, monospace" font-size="11">App ID: {717A4105-A3D6-46E2-9E41-717A41050001}  |  Endpoint: https://offutt.ca/service/update2  |  License: MIT</text>
 </svg>

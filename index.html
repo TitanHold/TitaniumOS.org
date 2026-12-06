@@ -58,7 +58,7 @@
           </div>
           <div class="spec-cell">
             <span class="spec-label">Update Server</span>
-            <span class="spec-value">offutt.titaniumos.org</span>
+            <span class="spec-value">offutt.ca</span>
           </div>
           <div class="spec-cell">
             <span class="spec-label">Omaha App ID</span>
@@ -103,7 +103,7 @@
                 <ul class="clean-list">
                   <li>Masks <code>crash-reporter</code>, <code>google-breakpad</code>, <code>rlz</code>, and <code>feedback</code> in Portage.</li>
                   <li>Neutralizes <code>metrics_daemon</code> upload loops and sets <code>MetricsReportingEnabled: false</code>.</li>
-                  <li>Pins <code>update_engine</code> strictly to HTTPS on <code>offutt.titaniumos.org</code> without machine IDs.</li>
+                  <li>Pins <code>update_engine</code> strictly to HTTPS on <code>offutt.ca</code> without machine IDs.</li>
                 </ul>
               </div>
               <div class="card">
@@ -289,7 +289,7 @@
             <h2>Offutt Update Infrastructure</h2>
             <p>
               Written in pure Rust using Axum and Tokio, <strong>Offutt</strong> implements ChromiumOS's Omaha v3 endpoint
-              at <code>https://offutt.titaniumos.org/service/update2</code> backed by offline Ed25519-signed catalogs, RSA-4096
+              at <code>https://offutt.ca/service/update2</code> backed by offline Ed25519-signed catalogs, RSA-4096
               payload signatures, anti-freeze expiration checks, and privacy-preserving aggregate metrics.
             </p>
             <p>
