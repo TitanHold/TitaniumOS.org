@@ -1,6 +1,6 @@
 # TitaniumOS.org
 
-Static website and technical documentation hub for **[TitaniumOS](https://github.com/adpaolucci/TitaniumOS)** and **[Offutt](https://github.com/adpaolucci/Offutt)**.
+Static website and technical documentation hub for **[TitaniumOS](https://github.com/adpaolucci/TitaniumOS)**, **[Offutt](https://github.com/adpaolucci/Offutt)**, and the planned **Titanium RoT** hardware companion (`adpaolucci/titanium-rot`).
 
 ## Privacy & Security Architecture
 

@@ -24,6 +24,7 @@
           <a href="index.html" aria-current="page">Overview</a>
           <a href="features.html">Features</a>
           <a href="offutt.html">Offutt</a>
+          <a href="rot.html">RoT</a>
           <a href="install.html">Install</a>
           <a href="build.html">Build</a>
           <a href="faq.html">FAQ</a>
@@ -315,6 +316,38 @@
         </div>
       </div>
     </section>
+
+    <section class="section" id="titanium-rot">
+      <div class="container">
+        <div class="grid-2">
+          <div class="card">
+            <span class="meta-tag meta-tag-warn">Future Hardware Companion</span>
+            <h2>Titanium RoT (External Platform Root of Trust)</h2>
+            <p>
+              Commodity x86_64 PCs lack Google&rsquo;s proprietary Titan (cr50/ti50) silicon and owner-controlled BIOS
+              boot-gating. <strong>Titanium RoT</strong> is a planned open-source hardware and bare-metal
+              <code>no_std</code> Rust bridge built around an <strong>STM32H723</strong> MCU that orchestrates a
+              discrete <strong>SPI TPM 2.0</strong> and <strong>USB HSM</strong> to hash SPI BIOS flash and hold
+              <code>RST#</code> prior to x86 execution, with an isolated Ethernet out-of-band telemetry plane.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="rot.html">Explore Titanium RoT Spec</a>
+              <a class="btn btn-secondary" href="https://github.com/adpaolucci/TitaniumOS/wiki/Titanium-RoT">Wiki Design Docs</a>
+            </div>
+          </div>
+          <div class="card">
+            <span class="meta-tag meta-tag-neutral">Planned Repo · adpaolucci/titanium-rot</span>
+            <h3>Non-Invasive Retrofit &amp; Three-Phase Roadmap</h3>
+            <ul class="clean-list">
+              <li><strong>Zero-Soldering Physical Tap:</strong> <code>TS3A27518E</code> SPI mux + <code>SN74AVC4T774</code> 1.8V/3.3V isolator + <code>BSS138</code> open-drain reset gate.</li>
+              <li><strong>Composite USB Host Gadget:</strong> Exposes driverless <code>USB CCID</code> (PKCS#11) + <code>WinUSB</code> watchdog RPC without exposing raw TPM locality.</li>
+              <li><strong>Target Environments:</strong> Generic x86 TitaniumOS workstations, long-lifecycle clinical imaging PCs, and OT/ICS terminals.</li>
+            </ul>
+            <p><a href="rot.html#roadmap">View BoM, pinouts, and 3-phase roadmap &rarr;</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -331,6 +364,7 @@
         <ul class="footer-links">
           <li><a href="features.html">Security Features</a></li>
           <li><a href="offutt.html">Offutt Update Server</a></li>
+          <li><a href="rot.html">Titanium RoT</a></li>
           <li><a href="install.html">Installation &amp; Verification</a></li>
           <li><a href="build.html">Building from Source</a></li>
           <li><a href="faq.html">FAQ &amp; Threat Model</a></li>

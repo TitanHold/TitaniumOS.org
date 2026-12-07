@@ -91,6 +91,7 @@ def audit_html_and_links(errors: list[str]) -> None:
         "index.html",
         "features.html",
         "offutt.html",
+        "rot.html",
         "install.html",
         "build.html",
         "faq.html",
@@ -207,7 +208,7 @@ def main() -> int:
         print(f"Site verification failed with {len(errors)} error(s).", file=sys.stderr)
         return 1
 
-    print("[OK] TitaniumOS.org verification passed (6 pages, strict CSP, zero third-party assets, all internal links & anchors valid).")
+    print(f"[OK] TitaniumOS.org verification passed ({len(list(SITE_ROOT.glob('*.html')))} pages, strict CSP, zero third-party assets, all internal links & anchors valid).")
     return 0
 
 

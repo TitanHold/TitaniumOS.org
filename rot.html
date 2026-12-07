@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Titanium RoT — Planned Hardware Platform Root of Trust</title>
+  <meta name="description" content="Architectural specification, hardware BoM, conflict-free STM32H723 pinout, SPI mux gating, and boot-time state machine for Titanium RoT, a planned external Platform Root of Trust and OOB bridge.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="stylesheet" href="assets/css/titanium.css">
+  <script src="assets/js/site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img class="brand-mark" src="assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
+        <span>TitaniumOS</span>
+      </a>
+
+      <div class="header-controls">
+        <nav class="site-nav" id="primary-nav" aria-label="Primary navigation">
+          <a href="index.html">Overview</a>
+          <a href="features.html">Features</a>
+          <a href="offutt.html">Offutt</a>
+          <a href="rot.html" aria-current="page">RoT</a>
+          <a href="install.html">Install</a>
+          <a href="build.html">Build</a>
+          <a href="faq.html">FAQ</a>
+        </nav>
+        <button type="button" class="btn-icon" id="theme-toggle">Dark theme</button>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="primary-nav" aria-expanded="false">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-header">
+      <div class="container">
+        <p class="eyebrow">Future Hardware Companion · Planned Repo: adpaolucci/titanium-rot</p>
+        <h1>Titanium RoT: External Platform Root of Trust</h1>
+        <p class="lead">
+          Generic and legacy x86 workstations lack Google&rsquo;s proprietary <strong>Titan (cr50/ti50)</strong> silicon,
+          Intel Boot Guard key ownership, and Baseboard Management Controllers. <strong>Titanium RoT</strong> is a planned
+          open-source hardware and bare-metal <code>no_std</code> Rust companion that retrofits cold-boot SPI flash
+          verification, hardware reset gating, and out-of-band attestation onto existing x86_64 motherboards.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#hardware-spec">Hardware &amp; Pinout Spec</a>
+          <a class="btn btn-secondary" href="#state-machine">Boot State Machine</a>
+          <a class="btn btn-secondary" href="https://github.com/adpaolucci/TitaniumOS/wiki/Titanium-RoT">Wiki Design Docs</a>
+        </div>
+
+        <div class="spec-strip" aria-label="Titanium RoT architectural identifiers">
+          <div class="spec-cell">
+            <span class="spec-label">Project Status</span>
+            <span class="spec-value">Planned / Architectural Spec</span>
+          </div>
+          <div class="spec-cell">
+            <span class="spec-label">Bridge MCU</span>
+            <span class="spec-value">STM32H723ZGT6 (no_std Rust)</span>
+          </div>
+          <div class="spec-cell">
+            <span class="spec-label">Trust Anchors</span>
+            <span class="spec-value">SPI TPM 2.0 + USB HSM</span>
+          </div>
+          <div class="spec-cell">
+            <span class="spec-label">Target Repository</span>
+            <span class="spec-value">adpaolucci/titanium-rot</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="architecture">
+      <div class="container">
+        <div class="section-head">
+          <span class="meta-tag meta-tag-warn">Planned Hardware Project</span>
+          <h2>System Architecture &amp; Separation of Trust Roles</h2>
+          <p class="section-sub">
+            Powered continuously from ATX <code>5VSB</code> standby power or an isolated PoE splitter, Titanium RoT
+            initializes before the host motherboard releases reset, orchestrating two off-the-shelf FIPS/EAL-certified
+            trust anchors across isolated hardware buses.
+          </p>
+        </div>
+
+        <figure class="diagram-figure">
+          <img src="assets/img/rot-architecture.svg" alt="Titanium RoT hardware architecture diagram showing STM32H723ZGT6 bridge MCU connecting out-of-band Ethernet RMII, USB HSM host port, discrete SPI2 TPM 2.0 header, host USB gadget interface, BSS138 open-drain reset hold, and TS3A27518E SPI bus multiplexer with SN74AVC4T774 level shifter to motherboard SPI BIOS flash" width="960" height="440">
+          <figcaption>
+            <code>MUX_SEL = 0</code> routes the SPI BIOS flash exclusively through the <code>SN74AVC4T774</code>
+            isolator to the <code>STM32H723</code> while <code>RST#</code> is held low. Once PCR verification passes,
+            <code>MUX_SEL = 1</code> restores direct PCH ownership with fail-safe pull-up recovery if unpowered.
+          </figcaption>
+        </figure>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="meta-tag">Bus Arbiter &amp; OOB Plane</span>
+            <h3>STM32H723 Bridge MCU (no_std Rust)</h3>
+            <p>
+              Arm Cortex-M7 @ 550 MHz with dual independent USB controllers, hardware SHA-256, and 10/100 Ethernet MAC.
+              Controls SPI bus multiplexing, holds/releases <code>RST#</code>, DMA-hashes BIOS flash in under 400 ms,
+              monitors JTAG tamper pins, proxies restricted host USB commands, and runs an isolated mTLS uplink.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag">PCR State Ledger</span>
+            <h3>Discrete SPI TPM 2.0</h3>
+            <p>
+              Accepts off-the-shelf 12-pin MSI (<code>MS-4462</code>) or 14-1 pin ASUS (<code>TPM-SPI</code>) modules
+              housing Infineon <code>SLB9670</code> or Nuvoton <code>NPCT750</code> controllers on a private
+              <code>SPI2</code> bus. Enforces <code>TPM2_PCR_Extend</code>, <code>TPM2_PolicyPCR</code> key sealing,
+              and hardware <code>TPM2_Quote</code> signing with its internal Attestation Key (AK).
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag meta-tag-neutral">Fleet Identity &amp; Policy</span>
+            <h3>USB Hardware Security Module</h3>
+            <p>
+              A modular USB HSM (Nitrokey HSM 2 / YubiHSM 2) attached to the isolated <code>USB_OTG_FS</code> host port
+              stores non-exportable fleet signing keys and golden manifest verification keys, countersigning TPM quotes
+              for out-of-band telemetry and gating PKCS#11 signing on verified boot posture.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="positioning">
+      <div class="container">
+        <div class="section-head">
+          <h2>Strategic Gap &amp; Target Environments</h2>
+          <p class="section-sub">
+            No off-the-shelf consumer or enterprise dongle combines non-invasive SPI BIOS boot gating with out-of-band
+            hardware attestation for legacy and generic x86 machines.
+          </p>
+        </div>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="landscape-table-caption">
+          <table class="data-table">
+            <caption id="landscape-table-caption" class="sr-only">Competitive landscape across four adjacent hardware security categories</caption>
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Representative Vendors / Projects</th>
+                <th scope="col">Core Capability</th>
+                <th scope="col">Limitation for Legacy / Generic x86</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Silicon PRoT Controllers</th>
+                <td>Microchip (<code>CEC1736</code>), Lattice (<code>MachXO3D</code> / Cerberus), Google (OpenTitan), Winbond (<code>W77Q</code>)</td>
+                <td>NIST SP 800-193 bus interposing, reset-hold gating, runtime SPI write filtering.</td>
+                <td>Bare BGA/QFN ICs sold to OEMs for new server PCBs; no retrofit modules or OOB fleet stack.</td>
+              </tr>
+              <tr>
+                <th scope="row">Software Firmware Posture</th>
+                <td>Eclypsium, Binarly, TrenchBoot (9elements)</td>
+                <td>UEFI/BIOS vulnerability scanning, firmware drift detection, DRTM.</td>
+                <td>Relies on host OS agents or server BMCs; blind if host OS is compromised or powered off.</td>
+              </tr>
+              <tr>
+                <th scope="row">Out-of-Band (OOB) Add-Ons</th>
+                <td>PiKVM, JetKVM, NanoKVM, Intel vPro / AMT</td>
+                <td>Non-invasive physical power/reset tapping and remote KVM recovery.</td>
+                <td>Provides KVM and power control without cryptographic SPI/JTAG posture verification.</td>
+              </tr>
+              <tr>
+                <th scope="row">USB HSMs &amp; Bench Debuggers</th>
+                <td>Yubico (YubiHSM 2), Nitrokey (Nitrokey HSM 2), Olimex, Total Phase</td>
+                <td>PKCS#11 key storage or manual USB-to-JTAG/SPI read/write adapters.</td>
+                <td>No autonomous cold-boot gating, PCR measurement, or continuous OOB attestation.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <strong>Value Proposition:</strong> Titanium RoT pairs the non-invasive physical installation footprint of an
+          out-of-band add-on board (zero motherboard soldering) with OpenTitan-style SPI flash boot gating, leveraging
+          FIPS/EAL-certified TPM 2.0 and USB HSM modules rather than rolling custom cryptographic silicon.
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="meta-tag">TitaniumOS Companion</span>
+            <h3>Generic x86_64 Workstations</h3>
+            <p>
+              Addresses the below-OS firmware boundary documented in TitaniumOS&rsquo;s <a href="faq.html">threat model</a>
+              by verifying the motherboard SPI flash prior to UEFI Secure Boot and <code>vboot</code> execution.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag">Clinical Modalities</span>
+            <h3>Healthcare &amp; Diagnostic Gear</h3>
+            <p>
+              Medical imaging workstations, OCT/retinal scanners, and lab analyzers often run 10&ndash;15+ years on legacy
+              x86 boards where vendor certification prevents replacement; delivers OOB auditability for HIPAA, PHIPA, and
+              FDA Section 524B controls.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag meta-tag-neutral">OT / High-Assurance</span>
+            <h3>Industrial &amp; Air-Gapped Terminals</h3>
+            <p>
+              Detects evil-maid SPI flash implants, unauthorized JTAG debug probes, and ransomware-killed host watchdogs
+              on CNC controllers, substation hosts, and air-gapped terminals without host OS trust assumptions.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="hardware-spec">
+      <div class="container">
+        <div class="section-head">
+          <h2>Hardware Schematic, Pinouts, &amp; Prototype BoM</h2>
+          <p class="section-sub">
+            Switch tabs to inspect the prototype Bill of Materials, conflict-free <code>STM32H723ZGT6</code> LQFP-144 pin
+            assignments, SPI bus mux &amp; level-shifter wiring, and dual-header TPM 2.0 / USB HSM power switch details.
+          </p>
+        </div>
+
+        <div class="tabs-wrapper" data-tabs>
+          <div class="tab-list" role="tablist" aria-label="Titanium RoT hardware specification tabs">
+            <button type="button" class="tab-btn" role="tab" id="tab-bom" aria-controls="panel-bom" aria-selected="true" tabindex="0">Prototype BoM</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-pins" aria-controls="panel-pins" aria-selected="false" tabindex="-1">STM32H723 Pin Map</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-mux" aria-controls="panel-mux" aria-selected="false" tabindex="-1">SPI Mux &amp; Level Shifter</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-tpm" aria-controls="panel-tpm" aria-selected="false" tabindex="-1">TPM Headers, Reset &amp; HSM Power</button>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-bom" aria-labelledby="tab-bom">
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="bom-caption">
+              <table class="data-table">
+                <caption id="bom-caption" class="sr-only">Prototype Bill of Materials for Titanium RoT</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Subsystem</th>
+                    <th scope="col">Component / Part Number</th>
+                    <th scope="col">Key Specs &amp; Role</th>
+                    <th scope="col">Est. Unit Cost (USD)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Bridge Compute</th>
+                    <td>STMicroelectronics <code>STM32H723ZGT6</code> (or <code>Nucleo-H723ZG</code>)</td>
+                    <td>Arm Cortex-M7 @ 550 MHz, dual USB controllers (Host + Device), 6x SPI, 10/100 Ethernet MAC, hardware SHA-256.</td>
+                    <td>$12.00 (IC) / $28.00 (Dev)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">SPI Bus Multiplexer</th>
+                    <td>Texas Instruments <code>TS3A27518E</code></td>
+                    <td>6-channel, 2:1 bidirectional high-speed analog/digital switch (100+ MHz); isolates PCH from SPI flash during boot.</td>
+                    <td>$1.10</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">SPI Level Shifter</th>
+                    <td>Texas Instruments <code>SN74AVC4T774</code> (x2)</td>
+                    <td>4-bit dual-supply directional translator (1.2V&ndash;3.6V) with <code>Ioff</code> partial-power-down isolation; supports 1.8V &amp; 3.3V flash.</td>
+                    <td>$1.40 (each)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Reset / Tamper Gate</th>
+                    <td>ON Semi <code>BSS138</code> (SOT-23) + <code>SMAJ5.0A</code></td>
+                    <td>Open-drain N-MOSFET asserting motherboard <code>RST#</code> to GND without back-powering; ESD TVS protection.</td>
+                    <td>$0.45</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">TPM 2.0 Sockets</th>
+                    <td>2x6 (12-Pin) &amp; 2x7 (14-1 Pin) 2.0mm Headers</td>
+                    <td>Supports either MSI (<code>MS-4462</code>) or ASUS (<code>TPM-SPI</code>) discrete SPI TPM 2.0 modules on <code>SPI2</code>.</td>
+                    <td>$1.50</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">USB HSM Port</th>
+                    <td>USB-A Receptacle + TI <code>TPS2051BDBVR</code></td>
+                    <td>500 mA current-limited power switch (<code>EN</code> + <code>OC#</code> fault reporting) for hardware power-cycling of the USB HSM.</td>
+                    <td>$1.80</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Host PC Interface</th>
+                    <td>Internal 9-Pin IDC USB Header + USB-C</td>
+                    <td>Connects to legacy motherboard internal USB 2.0 header for Composite CCID + WinUSB/HID gadget interface.</td>
+                    <td>$1.20</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">SPI Flash Tap</th>
+                    <td>Pomona <code>5250</code> SOIC-8 Test Clip</td>
+                    <td>Non-invasive clip-on interconnect for SOIC-8 BIOS flash chips (keep ribbon &lt; 10 cm with interleaved grounds).</td>
+                    <td>$18.00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Power Regulation</th>
+                    <td>TI <code>TPS63020</code> Buck-Boost + <code>TPS7A20</code> LDO</td>
+                    <td>Converts <code>5VSB</code> / PoE input to clean <code>3.3V_BRIDGE</code> rail (~30&ndash;60 mA standby draw).</td>
+                    <td>$4.50</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-pins" aria-labelledby="tab-pins" hidden>
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="pinmap-caption">
+              <table class="data-table">
+                <caption id="pinmap-caption" class="sr-only">Conflict-free STM32H723ZGT6 LQFP-144 pin allocation</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Subsystem / Bus</th>
+                    <th scope="col">Peripheral</th>
+                    <th scope="col">STM32H723ZGT6 Pins (Conflict-Free LQFP-144)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Motherboard SPI BIOS Tap</th>
+                    <td><code>SPI1</code> + Control GPIOs</td>
+                    <td><code>PA5</code> (SCK), <code>PA6</code> (MISO), <code>PD7</code> (MOSI), <code>PA4</code> (CS#), <code>PE2</code> (MUX_SEL), <code>PE3</code> (LS_OE#), <code>PC0</code> (RST_HOLD)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Discrete SPI TPM 2.0</th>
+                    <td><code>SPI2</code> + Sideband</td>
+                    <td><code>PD3</code> (SCK), <code>PC2</code> (MISO), <code>PC3</code> (MOSI), <code>PB12</code> (CS#), <code>PD8</code> (TPM_RST#), <code>PD9</code> (TPM_PIRQ#)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">USB HSM Host Port</th>
+                    <td><code>USB_OTG_FS</code> + Power Switch</td>
+                    <td><code>PA11</code> (DM), <code>PA12</code> (DP), <code>PD10</code> (HSM_PWR_EN), <code>PD11</code> (HSM_OC_FAULT#)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Legacy Host Gadget Port</th>
+                    <td><code>USB_OTG_HS</code> (FS Internal PHY)</td>
+                    <td><code>PB14</code> (DM), <code>PB15</code> (DP)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Out-of-Band Ethernet</th>
+                    <td><code>ETH</code> (RMII)</td>
+                    <td><code>PA1</code> (REF_CLK), <code>PA2</code> (MDIO), <code>PA7</code> (CRS_DV), <code>PC1</code> (MDC), <code>PC4</code> (RXD0), <code>PC5</code> (RXD1), <code>PG11</code> (TX_EN), <code>PG13</code> (TXD0), <code>PG14</code> (TXD1)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout">
+              <strong>Why Bare-Metal Rust (STM32H723) vs. Embedded Linux SoC (Rockchip RV1106):</strong> An embedded Linux
+              SoC requires 1.5&ndash;4 seconds across BootROM, U-Boot, and kernel init (creating an <code>RST#</code>
+              power-good race condition) and adds a ~10M-line C patching burden. Bare-metal <code>no_std</code> Rust on
+              <code>STM32H723</code> wakes in &lt;5 ms on <code>5VSB</code>, verifies an 8 MB SPI flash over DMA +
+              hardware SHA-256 in under 400 ms, and leaves no OS shell or kernel CVE surface to maintain. (<code>RV1106</code>
+              remains viable only as a Stage 1 rapid PoC platform with a hardware fail-closed reset latch.)
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-mux" aria-labelledby="tab-mux" hidden>
+            <div class="grid-2">
+              <div class="card">
+                <h3>Power Domain &amp; Fail-Safe Isolation</h3>
+                <ul class="clean-list">
+                  <li><strong>Bridge Domain (<code>3.3V_BRIDGE</code>):</strong> Powered continuously via <code>5VSB</code> / PoE LDO.</li>
+                  <li><strong>Target Flash Domain (<code>VCC_FLASH</code>):</strong> Sensed from SPI Flash Pin 8 (3.3V, 1.8V, or 0V when off; routed via 100k&Omega;/100k&Omega; divider to STM32 ADC).</li>
+                  <li><strong>TS3A27518E Fail-Safe:</strong> Powered by <code>VCC_FLASH</code> with <code>EN#</code> tied to GND; <code>IN1</code>/<code>IN2</code> tie to <code>PE2</code> (<code>MUX_SEL</code>) with a <strong>10k&Omega; pull-up to <code>VCC_FLASH</code></strong> so an unpowered bridge defaults <code>COMx &rarr; NOx</code> (PCH owns flash).</li>
+                  <li><strong>SN74AVC4T774 Directional Control:</strong> <code>VCCA = 3.3V_BRIDGE</code>, <code>VCCB = VCC_FLASH</code>. <code>DIR1&ndash;3</code> HIGH (<code>CS#</code>, <code>SCK</code>, <code>MOSI</code>), <code>DIR4</code> LOW (<code>MISO</code>), <code>OE#</code> (<code>PE3</code>) pulled HIGH via 10k&Omega; until verification begins; <code>Ioff</code> circuitry holds Port B Hi-Z when <code>VCC_FLASH = 0V</code>.</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h3>TS3A27518E Signal Routing</h3>
+                <div class="table-wrap" tabindex="0" role="region" aria-labelledby="mux-caption">
+                  <table class="data-table">
+                    <caption id="mux-caption" class="sr-only">TS3A27518E 6-channel SPI bus multiplexer routing</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Channel</th>
+                        <th scope="col">COMx (Flash)</th>
+                        <th scope="col">NOx (Sel=1, PCH)</th>
+                        <th scope="col">NCx (Sel=0, Bridge)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row">Ch 1</th>
+                        <td><code>FLASH_PIN1_CS#</code></td>
+                        <td><code>PCH_SPI_CS#</code></td>
+                        <td><code>LS_B1_CS#</code></td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Ch 2</th>
+                        <td><code>FLASH_PIN6_CLK</code></td>
+                        <td><code>PCH_SPI_CLK</code></td>
+                        <td><code>LS_B2_CLK</code></td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Ch 3</th>
+                        <td><code>FLASH_PIN5_DI</code></td>
+                        <td><code>PCH_SPI_MOSI</code></td>
+                        <td><code>LS_B3_MOSI</code></td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Ch 4</th>
+                        <td><code>FLASH_PIN2_DO</code></td>
+                        <td><code>PCH_SPI_MISO</code></td>
+                        <td><code>LS_B4_MISO</code></td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Ch 5</th>
+                        <td><code>FLASH_PIN3_WP#</code></td>
+                        <td><code>PCH_SPI_WP#</code></td>
+                        <td><code>LS2_B1_WP#</code></td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Ch 6</th>
+                        <td><code>FLASH_PIN7_HOLD#</code></td>
+                        <td><code>PCH_SPI_HOLD#</code></td>
+                        <td><code>VCC_FLASH</code> (10k&Omega;)</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-tpm" aria-labelledby="tab-tpm" hidden>
+            <div class="grid-2">
+              <div class="card">
+                <h3>Dual SPI TPM 2.0 Headers (Shared SPI2)</h3>
+                <p>
+                  Install <strong>either</strong> a 12-pin (MSI, key = Pin 6) or 14-1 pin (ASUS, key = Pin 12) 3.3V module&mdash;never
+                  both simultaneously. Place 22&Omega; series damping resistors on <code>SCK</code>/<code>MISO</code> and 10k&Omega; pull-ups on <code>CS#</code>/<code>RST#</code>/<code>PIRQ#</code>.
+                </p>
+                <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tpm-headers-caption">
+                  <table class="data-table">
+                    <caption id="tpm-headers-caption" class="sr-only">Conflict-free SPI2 mapping for MSI 12-pin and ASUS 14-1 pin TPM 2.0 headers</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Signal</th>
+                        <th scope="col">STM32H723 (SPI2)</th>
+                        <th scope="col">MSI 12-Pin</th>
+                        <th scope="col">ASUS 14-1 Pin</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row"><code>SPI_CLK</code></th>
+                        <td><code>PD3</code></td>
+                        <td>Pin 1</td>
+                        <td>Pin 1</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code>SPI_MISO</code></th>
+                        <td><code>PC2</code></td>
+                        <td>Pin 4</td>
+                        <td>Pin 5</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code>SPI_MOSI</code></th>
+                        <td><code>PC3</code></td>
+                        <td>Pin 7</td>
+                        <td>Pin 7</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code>SPI_CS#</code></th>
+                        <td><code>PB12</code></td>
+                        <td>Pin 3</td>
+                        <td>Pin 9</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code>TPM_RST#</code></th>
+                        <td><code>PD8</code></td>
+                        <td>Pin 5</td>
+                        <td>Pin 3</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code>TPM_PIRQ#</code></th>
+                        <td><code>PD9</code></td>
+                        <td>Pin 11</td>
+                        <td>Pin 11</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code>+3.3V / VSB</code></th>
+                        <td><code>3.3V_BRIDGE</code></td>
+                        <td>Pin 8</td>
+                        <td>Pins 6, 13</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code>GND</code></th>
+                        <td>Common <code>GND</code></td>
+                        <td>Pins 2, 12</td>
+                        <td>Pins 2, 8, 14</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="card">
+                <h3>BSS138 Open-Drain Reset &amp; TPS2051B HSM Port</h3>
+                <ul class="clean-list">
+                  <li><strong>BSS138 Gate (Pin 1):</strong> Driven by <code>PC0</code> (<code>RST_HOLD</code>) via 100&Omega; series resistor with 10k&Omega; pull-down to GND (fail-open when bridge is unpowered).</li>
+                  <li><strong>BSS138 Source &amp; Drain (Pins 2&ndash;3):</strong> Source to common GND; Drain to motherboard <code>RESET#</code> (+) header protected by <code>SMAJ5.0A</code> TVS diode. <code>PC0 = HIGH</code> holds <code>RST# = 0V</code>; <code>PC0 = LOW</code> releases <code>RST#</code> to Hi-Z.</li>
+                  <li><strong>TPS2051BDBVR Switch:</strong> <code>IN</code> from <code>5V_BRIDGE</code>, <code>EN</code> on <code>PD10</code> (10k&Omega; pull-down), <code>OC#</code> on <code>PD11</code> (10k&Omega; pull-up), <code>OUT</code> feeding USB-A Pin 1 with 100&micro;F + 100nF decoupling and <code>USBLC6-2SC6</code> ESD protection.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="state-machine">
+      <div class="container">
+        <div class="section-head">
+          <h2>Boot-Time State Machine, Bus Handover, &amp; PCR Attestation</h2>
+          <p class="section-sub">
+            To defeat Time-of-Check to Time-of-Use (TOCTOU) tampering and prevent electrical contention on shared SPI
+            lines, the bridge executes a strict hardware-enforced power-on state machine before releasing x86 reset.
+          </p>
+        </div>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="fsm-caption">
+          <table class="data-table">
+            <caption id="fsm-caption" class="sr-only">Titanium RoT cold-boot state machine transitions</caption>
+            <thead>
+              <tr>
+                <th scope="col">State</th>
+                <th scope="col">Trigger / Entry</th>
+                <th scope="col">Bridge MCU Actions</th>
+                <th scope="col">Bus &amp; Line States</th>
+                <th scope="col">Next Transition</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><code>S0_STANDBY_INIT</code></th>
+                <td>Bridge receives <code>5VSB</code> / PoE power</td>
+                <td>Initialize clocks, OOB Ethernet RMII, USB Host (<code>HSM_PWR_EN = HIGH</code>), and <code>SPI2</code> TPM (<code>TPM2_Startup(TPM_SU_CLEAR)</code>).</td>
+                <td><code>RST# = LOW</code>, <code>MUX_SEL = 0</code>, <code>USB_DEV = Off</code></td>
+                <td><code>S1_TRUST_ANCHOR_CHK</code></td>
+              </tr>
+              <tr>
+                <th scope="row"><code>S1_TRUST_ANCHOR_CHK</code></th>
+                <td>TPM &amp; USB Host ready</td>
+                <td>Run <code>TPM2_SelfTest</code>, open authenticated session to USB HSM, and load signed golden manifest (<code>H_expected</code>).</td>
+                <td><code>RST# = LOW</code>, <code>MUX_SEL = 0</code>, <code>USB_DEV = Off</code></td>
+                <td><code>S2_FLASH_ACQUIRE</code> (or <code>S6_LOCKDOWN</code>)</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>S2_FLASH_ACQUIRE</code></th>
+                <td>Manifest loaded in RAM</td>
+                <td>Sense <code>VCC_FLASH</code> via ADC; enable <code>SN74AVC4T774</code> (<code>LS_OE# = LOW</code>); issue JEDEC <code>0x9F</code> (RDID).</td>
+                <td><code>RST# = LOW</code>, <code>MUX_SEL = 0</code>, <code>LS_OE# = LOW</code></td>
+                <td><code>S3_MEASURE_AND_EXTEND</code></td>
+              </tr>
+              <tr>
+                <th scope="row"><code>S3_MEASURE_AND_EXTEND</code></th>
+                <td>JEDEC ID matches expected flash</td>
+                <td>DMA-read BIOS flash via <code>SPI1</code> (~400 ms for 8 MB), compute SHA-256 chunks, and extend TPM <code>PCR 0</code>, <code>1</code>, and <code>7</code>.</td>
+                <td><code>RST# = LOW</code>, <code>MUX_SEL = 0</code>, <code>LS_OE# = LOW</code></td>
+                <td><code>S4_POLICY_EVAL</code></td>
+              </tr>
+              <tr>
+                <th scope="row"><code>S4_POLICY_EVAL</code></th>
+                <td>Full flash read &amp; PCR extend done</td>
+                <td>Call <code>TPM2_PCR_Read</code> on <code>PCR 0/1/7</code>; verify against <code>H_expected</code> and optional <code>TPM2_PolicyPCR</code> unseal check.</td>
+                <td><code>RST# = LOW</code>, <code>MUX_SEL = 0</code>, <code>LS_OE# = LOW</code></td>
+                <td><code>S5_HANDOVER_RELEASE</code> or <code>S6_LOCKDOWN</code></td>
+              </tr>
+              <tr>
+                <th scope="row"><code>S5_HANDOVER_RELEASE</code></th>
+                <td>Baseline policy passes</td>
+                <td>Execute safe Hi-Z SPI handover, switch <code>MUX_SEL = 1</code>, release <code>RST#</code> to Hi-Z, enable USB Gadget, send dual-signed OOB boot quote.</td>
+                <td><code>RST# = Hi-Z</code>, <code>MUX_SEL = 1</code>, <code>LS_OE# = HIGH</code>, <code>USB_DEV = On</code></td>
+                <td><code>S7_RUNTIME_MONITOR</code></td>
+              </tr>
+              <tr>
+                <th scope="row"><code>S6_LOCKDOWN</code></th>
+                <td>Hash mismatch, read error, or JTAG tamper</td>
+                <td>Hold <code>RST# = LOW</code> permanently (or switch to recovery SPI flash); sign tamper alert via USB HSM and push over OOB Ethernet.</td>
+                <td><code>RST# = LOW</code>, <code>MUX_SEL = 0</code>, <code>USB_DEV = Off</code></td>
+                <td>Admin recovery via OOB plane</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>S7_RUNTIME_MONITOR</code></th>
+                <td>Host OS booting / running</td>
+                <td>Monitor JTAG pins for debug probes, enforce WinUSB watchdog heartbeats, and gate CCID signing on policy compliance.</td>
+                <td><code>RST# = Hi-Z</code>, <code>MUX_SEL = 1</code>, <code>USB_DEV = On</code></td>
+                <td><code>S0_STANDBY_INIT</code> on cold reset / power loss</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Safe SPI Bus Handover Sequence</h3>
+            <ol class="clean-list">
+              <li><strong>Deselect Flash:</strong> Drive <code>SPI1_CS#</code> HIGH for at least <strong>100 &micro;s</strong> (<code>tSHSL</code>) after the final byte so SPI NOR exits active read mode cleanly.</li>
+              <li><strong>Tristate MCU Pins:</strong> Reconfigure <code>SPI1_SCK</code>, <code>MOSI</code>, <code>MISO</code>, and <code>CS#</code> to Analog / Hi-Z input mode.</li>
+              <li><strong>Isolate Shifter:</strong> Drive <code>LS_OE#</code> (<code>PE3</code>) HIGH so Port B enters Hi-Z isolation.</li>
+              <li><strong>Switch &amp; Settle:</strong> Toggle <code>MUX_SEL = 1</code> (<code>PE2</code>), wait <strong>10 &micro;s</strong> for analog switch settling, then release <code>RST_HOLD</code> (<code>PC0 = LOW</code>) so the x86 CPU fetches from reset vector <code>0xFFFFFFF0</code>.</li>
+              <li><strong>Optional Runtime Write-Protect:</strong> Assert flash <code>WP#</code> + Status Register Block Protect bits (<code>BP0&ndash;BP2</code> + <code>SRP0</code>) during <code>S3</code> prior to handover.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h3>TPM 2.0 PCR Map &amp; Dual-Signing</h3>
+            <ul class="clean-list">
+              <li><strong>PCR 0 (Core Firmware):</strong> SHA-256 of static BIOS/UEFI firmware volume, masking mutable NVRAM/CMOS sectors.</li>
+              <li><strong>PCR 1 (NVRAM / Config):</strong> SHA-256 of mutable UEFI NVRAM, SMBIOS, or CMOS boot-order variables.</li>
+              <li><strong>PCR 2 (Option ROMs):</strong> SHA-256 of discrete PCIe/NIC option ROM regions mapped inside the SPI image.</li>
+              <li><strong>PCR 7 (Bridge Policy &amp; JTAG):</strong> Bridge policy version + JTAG tamper pin state (<code>0x00</code> clean, <code>0x01</code> probe detected).</li>
+              <li><strong>Dual-Signed Attestation:</strong> Combining the discrete TPM&rsquo;s hardware <strong>Attestation Key (AK)</strong> quote with a <strong>USB HSM</strong> ECDSA countersignature prevents both bridge firmware spoofing and physical TPM header swaps.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>Reference Rust state-machine verification &amp; dual-signing flow (S3 &ndash; S5)</span>
+            <button type="button" class="copy-btn" data-label="Copy">Copy</button>
+          </div>
+          <pre><code>fn verify_and_attest_platform(
+    tpm: &amp;mut SpiTpm2,
+    hsm: &amp;mut UsbHsmSession,
+    flash: &amp;mut SpiFlashReader,
+    manifest: &amp;SignedManifest,
+) -&gt; Result&lt;AttestationQuote, SecurityError&gt; {
+    let bios_code_digest = flash.sha256_region_excluding(
+        0x000000, flash.size(), manifest.nvram_offset, manifest.nvram_length,
+    )?;
+    let nvram_digest = flash.sha256_region(manifest.nvram_offset, manifest.nvram_length)?;
+    let jtag_state_digest = sha256(&amp;[manifest.policy_version, check_jtag_tamper_pins() as u8]);
+
+    tpm.pcr_extend(0, TpmAlg::Sha256, &amp;bios_code_digest)?;
+    tpm.pcr_extend(1, TpmAlg::Sha256, &amp;nvram_digest)?;
+    tpm.pcr_extend(7, TpmAlg::Sha256, &amp;jtag_state_digest)?;
+
+    let actual_pcr0 = tpm.pcr_read(0, TpmAlg::Sha256)?;
+    let actual_pcr1 = tpm.pcr_read(1, TpmAlg::Sha256)?;
+    let actual_pcr7 = tpm.pcr_read(7, TpmAlg::Sha256)?;
+
+    if actual_pcr0 != manifest.expected_pcr0 || actual_pcr7 != manifest.expected_pcr7 {
+        let alert = build_tamper_payload(&amp;actual_pcr0, &amp;actual_pcr1, &amp;actual_pcr7);
+        let sig = hsm.sign_ecdsa_p256(HSM_ALERT_KEY_ID, &amp;alert)?;
+        oob_network_send_urgent(&amp;alert, &amp;sig);
+        return Err(SecurityError::FirmwareMeasurementMismatch);
+    }
+
+    let nonce = fetch_oob_or_monotonic_nonce()?;
+    let tpm_quote = tpm.quote(&amp;[0, 1, 7], &amp;nonce)?;
+    let hsm_countersig = hsm.sign_ecdsa_p256(HSM_ATTEST_KEY_ID, &amp;tpm_quote.raw_bytes)?;
+
+    Ok(AttestationQuote {
+        tpm_quote,
+        hsm_countersig,
+        nvram_drift: actual_pcr1 != manifest.expected_pcr1,
+    })
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="usb-gadget">
+      <div class="container">
+        <div class="section-head">
+          <h2>Host-Facing Composite USB Gadget Protocol</h2>
+          <p class="section-sub">
+            Exposes cryptographic identity and watchdog liveness to TitaniumOS or legacy Windows/Linux hosts over an
+            internal 9-pin USB 2.0 header without custom kernel drivers or raw TPM locality exposure.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="meta-tag">Interface 0 · 0x0B Smart Card</span>
+            <h3>Standard USB CCID (PKCS#11 / CNG)</h3>
+            <p>
+              Uses native OS smart-card drivers (<code>usbccid.sys</code> on Windows, <code>pcscd</code>/<code>libccid</code>
+              on Linux) to expose PKCS#11, CAPI, and CNG signing tokens. An internal <strong>APDU Policy Filter</strong>
+              forwards <code>COMPUTE DIGITAL SIGNATURE</code> or <code>INTERNAL AUTHENTICATE</code> commands to the
+              USB HSM only while <code>S7_RUNTIME_MONITOR</code> PCRs and heartbeats remain valid, blocking PIN resets
+              and key extraction.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag meta-tag-neutral">Interface 1 · WinUSB / libusb</span>
+            <h3>Vendor Bulk Watchdog &amp; Unseal Proxy</h3>
+            <p>
+              Uses Microsoft OS 2.0 descriptors (<code>winusb.sys</code>) on Windows and <code>libusb</code> on Linux for
+              a narrow binary RPC channel: (1) <strong>16-byte nonce heartbeats</strong> every 5&ndash;10 seconds to
+              detect OS hangs, BSODs, or ransomware-killed daemons; and (2) <strong>filtered quote/unseal requests</strong>
+              for authorized services without exposing raw <code>/dev/tpm0</code> write access.
+            </p>
+          </div>
+        </div>
+
+        <div class="callout callout-warn">
+          <strong>Why Not Raw vTPM or USB-Ethernet (RNDIS / CDC-ECM)?</strong> Standard OS TPM stacks expect direct
+          command-buffer access that lets compromised root software trigger <code>TPM2_Clear</code> or exhaust
+          dictionary-attack lockouts. Similarly, exposing an IP stack over USB-Ethernet creates lateral-movement risk from
+          a compromised host. <strong>Composite CCID + WinUSB/HID</strong> keeps the discrete TPM private to the MCU and
+          avoids unsigned kernel driver friction on locked-down legacy hosts.
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="roadmap">
+      <div class="container">
+        <div class="section-head">
+          <h2>Three-Phase Development Roadmap</h2>
+          <p class="section-sub">
+            Planned progression from bench validation to open-source <code>no_std</code> Rust firmware and a 4-layer KiCad carrier PCB.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="meta-tag meta-tag-neutral">Phase 01</span>
+            <h3>Bench Validation</h3>
+            <p>
+              Wire <code>TS3A27518E</code> and <code>SN74AVC4T774</code> TSSOP breakout boards to a
+              <code>Nucleo-H723ZG</code> dev board and <code>Pomona 5250</code> clip on a target x86 motherboard to
+              measure <code>S0&ndash;S5</code> reset-hold and SPI handover timing.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag meta-tag-neutral">Phase 02</span>
+            <h3>no_std Rust Firmware</h3>
+            <p>
+              Implement <code>embassy-stm32</code> SPI TIS TPM 2.0 framing (<code>PCR_Extend</code> / <code>Quote</code>),
+              <code>embassy-usb</code> host CCID/HSM session handling, composite CCID + WinUSB descriptors, and
+              <code>embassy-net</code> mTLS OOB telemetry.
+            </p>
+          </div>
+          <div class="card">
+            <span class="meta-tag meta-tag-neutral">Phase 03</span>
+            <h3>4-Layer PCB &amp; TitaniumOS Integration</h3>
+            <p>
+              Spin a 4-layer KiCad carrier integrating dual 12/14-pin TPM headers, <code>TPS2051B</code> USB-A HSM port,
+              9-pin internal USB header, and RMII Ethernet jack, paired with a host watchdog daemon in TitaniumOS.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>TitaniumOS</strong>
+        <p>Security-hardened, de-Googled ChromiumOS fork (<code>amd64-titanium</code>). MIT License &copy; 2026 Andrew D. Paolucci.</p>
+      </div>
+      <div>
+        <strong>Documentation</strong>
+        <ul class="footer-links">
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="features.html">Security Features</a></li>
+          <li><a href="offutt.html">Offutt Update Server</a></li>
+          <li><a href="rot.html">Titanium RoT</a></li>
+          <li><a href="install.html">Installation &amp; Verification</a></li>
+          <li><a href="build.html">Building from Source</a></li>
+          <li><a href="faq.html">FAQ &amp; Threat Model</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Source Repositories</strong>
+        <ul class="footer-links">
+          <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
+          <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
+          <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+  <div id="copy-status" class="sr-only" aria-live="polite"></div>
+</body>
+</html>

@@ -24,6 +24,7 @@
           <a href="index.html">Overview</a>
           <a href="features.html">Features</a>
           <a href="offutt.html">Offutt</a>
+          <a href="rot.html">RoT</a>
           <a href="install.html">Install</a>
           <a href="build.html">Build</a>
           <a href="faq.html" aria-current="page">FAQ</a>
@@ -72,7 +73,9 @@
                 quality. TitaniumOS clearly documents this boundary: Verified Boot strength on <code>amd64-titanium</code> depends
                 on enrolling your own UEFI Secure Boot <code>PK</code>/<code>KEK</code>/<code>db</code> keys, clearing Microsoft/third-party
                 CAs, locking BIOS/UEFI settings, and enabling TPM 2.0 and VT-d / AMD-Vi IOMMU. TitaniumOS cannot mitigate
-                compromised proprietary firmware (such as Intel ME or AMD PSP) below the UEFI root.
+                compromised proprietary firmware (such as Intel ME or AMD PSP) below the UEFI root on software alone,
+                which is why <a href="rot.html">Titanium RoT</a> is planned as an external hardware Platform Root of Trust
+                to verify SPI BIOS flash before x86 reset release.
               </p>
             </div>
           </details>
@@ -157,6 +160,22 @@
               </p>
             </div>
           </details>
+
+          <details class="faq-item">
+            <summary>What is Titanium RoT and how does it relate to TitaniumOS?</summary>
+            <div class="faq-body">
+              <p>
+                <strong>Titanium RoT</strong> (planned repository <code>adpaolucci/titanium-rot</code>) is a future
+                open-source hardware and bare-metal <code>no_std</code> Rust companion designed to bring Titan-class
+                pre-boot SPI flash gating and out-of-band posture attestation to generic or legacy x86_64 motherboards.
+                An <code>STM32H723</code> bridge MCU coordinates a discrete <strong>SPI TPM 2.0</strong> module and a
+                <strong>USB HSM</strong>, holds <code>RST#</code> low via an open-drain <code>BSS138</code> gate while
+                hashing the BIOS SPI flash through a <code>TS3A27518E</code> mux, and pushes dual-signed telemetry over
+                isolated Ethernet. Read the full hardware specification on the <a href="rot.html">Titanium RoT page</a>
+                or in the <a href="https://github.com/adpaolucci/TitaniumOS/wiki/Titanium-RoT">TitaniumOS Wiki</a>.
+              </p>
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -174,6 +193,7 @@
           <li><a href="index.html">Overview</a></li>
           <li><a href="features.html">Security Features</a></li>
           <li><a href="offutt.html">Offutt Update Server</a></li>
+          <li><a href="rot.html">Titanium RoT</a></li>
           <li><a href="install.html">Installation &amp; Verification</a></li>
           <li><a href="build.html">Building from Source</a></li>
         </ul>
