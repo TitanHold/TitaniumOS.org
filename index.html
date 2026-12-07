@@ -126,7 +126,7 @@
                 </p>
                 <ul class="clean-list">
                   <li>Compiles out 32-bit compat (<code>IA32_EMULATION</code>/<code>COMPAT</code>), <code>DEBUG_FS</code>, <code>KPROBES</code>, <code>io_uring</code>, <code>kexec</code>, <code>NTFS3</code>, <code>BT</code>, <code>USB4</code>, and legacy weak ciphers (<code>MD4</code>/<code>DES</code>/<code>ARC4</code>/<code>Blowfish</code>/<code>CAST</code>) while enabling 256-bit <code>SHA-512</code>/<code>SHA-3</code> hygiene.</li>
-                  <li>Applies GrapheneOS <code>hardened_malloc</code> (<code>CONFIG_SEAL_METADATA=true</code>) to core system daemons and enforces USBGuard rules.</li>
+                  <li>Applies GrapheneOS <code>hardened_malloc</code> v13 (<code>CONFIG_SEAL_METADATA=false</code> for non-PKU portability, keeping guard slabs and zero-on-free) to core system daemons and enforces USBGuard rules.</li>
                   <li>Preserves <code>CONFIG_USER_NS</code>, <code>seccomp</code>, and Chromium's native PartitionAlloc MiraclePtr.</li>
                 </ul>
               </div>
@@ -134,7 +134,7 @@
                 <h3>Hardening Artifacts</h3>
                 <p><code>kernel/configs/titaniumos-amd64-hardening.config</code></p>
                 <p><code>files/99-titaniumos-kspp.conf</code> &amp; <code>usbguard-rules.conf</code></p>
-                <p><code>sys-libs/hardened_malloc/hardened_malloc-13.ebuild</code></p>
+                <p><code>sys-libs/hardened_malloc/hardened_malloc-13-r2.ebuild</code></p>
                 <p><a href="features.html#pillar-kernel">Inspect sysctls &amp; Kconfig</a></p>
               </div>
             </div>

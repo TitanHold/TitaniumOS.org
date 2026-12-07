@@ -140,6 +140,19 @@ def audit_html_and_links(errors: list[str]) -> None:
                         f"{rel}: broken fragment '#{fragment}' in '{target_file.name}'"
                     )
 
+    forbidden_stale_claims = (
+        "offutt.titaniumos.org",
+        "ptrace_scope = 3",
+        "CONFIG_SEAL_METADATA=true",
+        '"schema_version":1',
+        '\\"schema_version\\":1',
+    )
+    for html_path in html_files:
+        text = html_path.read_text(encoding="utf-8")
+        for stale in forbidden_stale_claims:
+            if stale in text:
+                errors.append(f"{html_path.name}: contains stale drifted claim {stale!r}")
+
 
 def audit_css(errors: list[str]) -> None:
     css_files = list((SITE_ROOT / "assets").rglob("*.css"))

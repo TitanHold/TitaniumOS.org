@@ -109,8 +109,10 @@ repo sync -j"$(nproc)"</code></pre>
         <h3>3. Build Verified Image &amp; Publish to Offutt</h3>
         <p>
           <code>build-image.sh</code> links <code>overlay-amd64-titanium</code>, applies the patch series in <code>SERIES</code>,
-          embeds only public verification keys into <code>/usr/share/update_engine/</code>, and enforces
-          <code>--enable_rootfs_verification</code>.
+          embeds only public verification keys into <code>/usr/share/update_engine/</code>, signs UEFI
+          <code>bootx64.efi</code> (<code>sbsign</code>/<code>sbverify</code>) and <code>vboot</code> <code>KERN-A</code>/<code>KERN-B</code>
+          with <code>futility vbutil_kernel</code>, and enforces
+          <code>--enable-rootfs-verification</code> (<code>dm_verity.error_behavior=eio</code>).
         </p>
         <div class="code-block">
           <div class="code-header">

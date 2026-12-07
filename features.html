@@ -60,8 +60,8 @@
           <div class="card">
             <h3>Offline Local Cryptohome Accounts</h3>
             <p>
-              During OOBE, <code>login_manager</code> passes <code>--disable-gaia-services</code>, <code>--oobe-skip-to-login</code>,
-              and <code>--enable-local-account-creation</code> while <code>cryptohome</code> disables Gaia escrow factors and binds
+              During OOBE, <code>login_manager</code> passes <code>--disable-gaia-services</code>, <code>--disable-cloud-import</code>,
+              and <code>--disable-sync</code> while <code>cryptohome</code> disables Gaia escrow factors and binds
               user vaults strictly to local passphrases and TPM 2.0 PCR measurements.
             </p>
           </div>
@@ -106,7 +106,7 @@
             <ul class="clean-list">
               <li><strong>Toolchain CFLAGS</strong>: <code>-fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection -fcf-protection=full</code></li>
               <li><strong>Linker LDFLAGS</strong>: <code>-Wl,-z,relro,-z,now,-z,noexecstack</code></li>
-              <li><strong>System Daemons</strong>: GrapheneOS <code>hardened_malloc</code> (<code>CONFIG_SEAL_METADATA=true</code>) via <code>with-hardened-malloc</code> on <code>update_engine</code>, <code>shill</code>, <code>cryptohomed</code>, <code>chapsd</code>, <code>crosvm</code>, <code>trunksd</code>, and <code>attestationd</code>.</li>
+              <li><strong>System Daemons</strong>: GrapheneOS <code>hardened_malloc</code> v13 (<code>CONFIG_SEAL_METADATA=false</code> for broad non-PKU x86_64 portability, keeping guard slabs and zero-on-free) via <code>with-hardened-malloc</code> on <code>update_engine</code>, <code>shill</code>, <code>cryptohomed</code>, <code>chapsd</code>, <code>crosvm</code>, <code>trunksd</code>, and <code>attestationd</code>.</li>
               <li><strong>USBGuard (<code>/etc/usbguard/rules.conf</code>)</strong>: Permits internal root hubs and wired boot HID keyboards/mice while blocking untrusted USB mass storage and network dongles by default.</li>
             </ul>
           </div>
@@ -121,7 +121,7 @@
 kernel.dmesg_restrict = 1
 kernel.unprivileged_bpf_disabled = 1
 net.core.bpf_jit_harden = 2
-kernel.yama.ptrace_scope = 3
+kernel.yama.ptrace_scope = 2
 kernel.kexec_load_disabled = 1
 kernel.io_uring_disabled = 2
 vm.unprivileged_userfaultfd = 0
