@@ -64,7 +64,7 @@
           </div>
           <div class="card">
             <h3>Offline Key Storage</h3>
-            <p>Private signing keys (<code>PK</code>/<code>KEK</code>/<code>db</code>, <code>vboot</code>, RSA-4096, Ed25519, FIPS 204 <strong>ML-DSA-87</strong>) should be generated and kept on an air-gapped signing host.</p>
+            <p>Private signing keys (UEFI <code>PK</code>/<code>KEK</code>/<code>db</code>, RSA-8192 <code>vboot</code>, ECDSA P-521 release keys, Offutt RSA-4096, Ed25519, and FIPS 204 <strong>ML-DSA-87</strong>) should be generated offline and encrypted at rest via <code>encrypt-keys.sh</code>.</p>
           </div>
         </div>
       </div>
@@ -77,9 +77,17 @@
         </div>
 
         <h3>1. Initialize ChromiumOS Checkout with TitaniumOS Local Manifest</h3>
+        <p>
+          <code>adpaolucci/TitaniumOS</code> uses SHA-256 Git object format (<code>extensions.objectformat=sha256</code>),
+          and <code>hardened_malloc</code> pins <code>refs/tags/13</code>. Older <code>git-repo</code> clients initialize
+          new bare mirrors as SHA-1 by default and fail with
+          <code>fatal: mismatched algorithms: client sha1; server sha256</code>; if your <code>repo</code> client hits that
+          error, clone TitaniumOS and <code>hardened_malloc</code> directly into their checkout paths (as automated by
+          <code>scripts/bootstrap-gcp.sh</code>).
+        </p>
         <div class="code-block">
           <div class="code-header">
-            <span>repo init &amp; sync</span>
+            <span>repo init &amp; sync (with SHA-256 Git fallback)</span>
             <button type="button" class="copy-btn" data-label="Copy">Copy</button>
           </div>
           <pre><code>mkdir -p chromiumos &amp;&amp; cd chromiumos
@@ -87,55 +95,82 @@ repo init -u https://chromium.googlesource.com/chromiumos/manifest -b stable
 mkdir -p .repo/local_manifests
 curl -fsSL https://raw.githubusercontent.com/adpaolucci/TitaniumOS/main/manifests/local_manifest.xml \
   -o .repo/local_manifests/titaniumos.xml
-repo sync -j"$(nproc)"</code></pre>
+repo sync -c --no-tags -j"$(nproc)"
+# Fallback if older git-repo rejects SHA-256 objectformat:
+# rm -f .repo/local_manifests/titaniumos.xml &amp;&amp; repo sync -c --no-tags -j"$(nproc)"
+# git clone https://github.com/adpaolucci/TitaniumOS.git src/overlays/overlay-amd64-titanium-repo
+# git clone --depth=1 --branch 13 https://github.com/GrapheneOS/hardened_malloc.git src/third_party/hardened_malloc</code></pre>
         </div>
 
-        <h3>2. Generate Owner Signing Keys</h3>
+        <h3>2. Generate &amp; Encrypt Owner Signing Keys</h3>
         <p>
-          <code>generate-keys.sh</code> generates RSA-4096 UEFI Secure Boot keys (<code>PK</code>, <code>KEK</code>, <code>db</code>),
-          ChromiumOS <code>vboot</code> keys, and Offutt hybrid <strong>Ed25519 + ML-DSA-87</strong> + RSA-4096 OTA keys under
-          <code>umask 077</code> (pass <code>--offutt-ctl</code> when using OpenSSL &lt; 3.5).
+          <code>generate-keys.sh</code> generates RSA-4096 UEFI Secure Boot keys (<code>PK</code>, <code>KEK</code>,
+          <code>db</code> plus <code>.esl</code> and signed <code>.auth</code> payloads when <code>efitools</code> is
+          present), ChromiumOS <code>vboot</code> keys (<strong>RSA-8192</strong> <code>root_key</code> /
+          <code>recovery_key</code> + RSA-4096 <code>kernel_data_key</code> with <strong>SHA-512</strong> via
+          <code>futility create --hash_alg 3</code>), OpenSSH <strong>ECDSA P-521</strong> release keys
+          (<code>id_ecdsa</code> + <code>allowed_signers</code>), and Offutt hybrid <strong>Ed25519 + ML-DSA-87</strong>
+          + RSA-4096 OTA keys under <code>umask 077</code> (pass <code>--offutt-ctl</code> when using OpenSSL &lt; 3.5).
+          Encrypt private keys at rest in <code>/dev/shm</code> tmpfs with <code>encrypt-keys.sh</code> (PKCS#8
+          <code>scrypt</code> + AES-256 and OpenSSH <code>bcrypt</code>; store raw <code>offutt-mldsa87.key</code> on
+          LUKS2 offline media).
         </p>
         <div class="code-block">
           <div class="code-header">
-            <span>Generate offline signing hierarchy</span>
+            <span>Generate and encrypt offline signing hierarchy</span>
             <button type="button" class="copy-btn" data-label="Copy">Copy</button>
           </div>
           <pre><code>./src/overlays/overlay-amd64-titanium-repo/scripts/generate-keys.sh \
   --out-dir ./titaniumos-keys \
   --bits 4096 \
-  --offutt-ctl /path/to/offutt-ctl</code></pre>
+  --vboot-root-bits 8192 \
+  --offutt-ctl /path/to/offutt-ctl
+./src/overlays/overlay-amd64-titanium-repo/scripts/encrypt-keys.sh ./titaniumos-keys</code></pre>
         </div>
 
-        <h3>3. Build Verified Image &amp; Publish to Offutt</h3>
+        <h3>3. Build Verified Image &amp; Sign Release / Offutt Artifacts</h3>
         <p>
-          <code>build-image.sh</code> links <code>overlay-amd64-titanium</code>, applies the patch series in <code>SERIES</code>,
-          embeds only public verification keys into <code>/usr/share/update_engine/</code>, signs UEFI
-          <code>bootx64.efi</code> (<code>sbsign</code>/<code>sbverify</code>) and <code>vboot</code> <code>KERN-A</code>/<code>KERN-B</code>
-          with <code>futility vbutil_kernel</code>, and enforces
-          <code>--enable-rootfs-verification</code> (<code>dm_verity.error_behavior=eio</code>).
+          <code>build-image.sh</code> links <code>overlay-amd64-titanium</code>, selects <code>--profile</code>
+          (<code>base</code> for production pure TPM 2.0 <code>-tpm tpm2 -tpm_dynamic</code>, <code>appliance</code> to
+          omit KVM/<code>crosvm</code>, or <code>dev-autologin</code> for headless VM/CI testing only), optionally enables
+          <code>--hyperv</code> guest drivers and serial console, applies the <strong>11-patch series</strong> in
+          <code>patches/chromiumos/SERIES</code> (<code>0001</code>&ndash;<code>0011</code>), embeds only public
+          verification keys into <code>/usr/share/update_engine/</code>, signs UEFI <code>bootx64.efi</code>
+          (<code>sbsign</code>/<code>sbverify</code>) and <code>vboot</code> <code>KERN-A</code>/<code>KERN-B</code>
+          (<strong>RSA-8192 + SHA-512</strong>), enforces <code>--enable-rootfs-verification</code>
+          (<code>dm_verity.error_behavior=eio</code>), produces OpenSSH <strong>ECDSA P-521</strong> <code>.sig</code>
+          signatures (verified via <code>ssh-keygen -Y verify</code>) and detached <code>.offutt.sig.json</code> metadata,
+          and accepts passphrase-protected keys via <code>TITANIUMOS_KEY_PASSPHRASE_FD</code> or
+          <code>TITANIUMOS_KEY_PASSPHRASE_FILE</code>.
         </p>
         <div class="code-block">
           <div class="code-header">
-            <span>Build amd64-titanium base image and publish OTA payload</span>
+            <span>Build amd64-titanium production image (add --hyperv for Hyper-V VHDX targets)</span>
             <button type="button" class="copy-btn" data-label="Copy">Copy</button>
           </div>
           <pre><code>./src/overlays/overlay-amd64-titanium-repo/scripts/build-image.sh \
   --cros-root "$(pwd)" \
   --keys-dir ./titaniumos-keys \
-  --version 2026.12.05.0 \
+  --profile base \
+  --jobs 8 \
+  --version 2026.12.08.1 \
   --channel stable \
   --catalog /var/lib/offutt/catalog.json \
   --storage-dir /var/lib/offutt/payloads</code></pre>
         </div>
 
-        <h3>4. Run Automated Compliance Verification</h3>
+        <h3>4. Run Automated Compliance, KVM 3-Boot &amp; Hyper-V VHDX Verification</h3>
         <div class="code-block">
           <div class="code-header">
-            <span>Verify overlay policies, Kconfig, manifest, and firewall rules</span>
+            <span>Local policy/unit/fuzz suite + KVM 3-boot verify + Hyper-V VHDX export</span>
             <button type="button" class="copy-btn" data-label="Copy">Copy</button>
           </div>
-          <pre><code>python3 src/overlays/overlay-amd64-titanium-repo/scripts/verify-repo.py</code></pre>
+          <pre><code>python3 src/overlays/overlay-amd64-titanium-repo/scripts/verify-repo.py
+bash src/overlays/overlay-amd64-titanium-repo/scripts/run-tests.sh --strict --fuzz-seconds 0
+python3 src/overlays/overlay-amd64-titanium-repo/scripts/gcp/verify-kvm.py \
+  --profile base --swtpm --test-verity-tamper
+# On Windows 11 host via GCP helper (downloads dynamic .vhdx.zst, verifies 'vhdxfile', archives SHA512SUMS.txt):
+# .\scripts\gcp\titaniumos-gcp.ps1 pull-vhdx -Version 2026.12.08.1 -Extract</code></pre>
         </div>
       </div>
     </section>
@@ -153,35 +188,40 @@ repo sync -j"$(nproc)"</code></pre>
         <div class="grid-3">
           <div class="card">
             <span class="meta-tag">Rebase &amp; Manifests</span>
-            <h3>ChromiumOS Stable + Clean Queue</h3>
+            <h3>ChromiumOS Stable + 11-Patch Queue</h3>
             <p>
               Production builds track upstream ChromiumOS <strong>Stable</strong> (<code>release-R&lt;M&gt;-&lt;P&gt;.B</code>
               / <code>stabilize-*</code> tags), snapshot exact commit hashes with <code>repo manifest -r</code>, and rebase
-              <code>patches/chromiumos/SERIES</code> linearly via <code>git rebase --onto</code> + <code>DRY_RUN=true apply-patches.sh</code>.
+              the 11-patch <code>patches/chromiumos/SERIES</code> (<code>0001</code>&ndash;<code>0011</code>) linearly via
+              <code>git rebase --onto</code> + <code>DRY_RUN=true apply-patches.sh</code>.
             </p>
           </div>
           <div class="card">
             <span class="meta-tag">Staged Promotion</span>
             <h3>Canary &rarr; Alpha (N+1 Gate) &rarr; Beta &rarr; Stable</h3>
             <p>
-              Every release passes CI, an internal <code>alpha</code> synthetic <code>N+1</code> future-upgrade OTA check,
-              and a <code>beta</code> soak before staged Offutt <code>--rollout-pct</code> promotion, bumping
-              <code>--min-version</code> after critical CVEs and refreshing <code>catalog.json</code> every 72&ndash;96 hours.
+              Every release passes CI, KVM 3-boot + <code>swtpm</code> + <code>--test-verity-tamper</code> verification,
+              an internal <code>alpha</code> synthetic <code>N+1</code> future-upgrade OTA check, and a <code>beta</code>
+              soak before staged Offutt <code>--rollout-pct</code> promotion, bumping <code>--min-version</code> after
+              critical CVEs and refreshing <code>catalog.json</code> every 72&ndash;96 hours.
             </p>
           </div>
           <div class="card">
             <span class="meta-tag meta-tag-neutral">Upstream Feeds</span>
-            <h3>Kconfig-Filtered CVE Triage</h3>
+            <h3>Hardware-Baseline &amp; Fork Monitoring</h3>
             <p>
-              Daily monitoring tracks Chrome Releases / Chromium Dash (<code>Stable</code> ChromeOS builds), Linux CNA
-              <code>vulns.git</code> filtered against stripped <code>amd64-titanium</code> paths, Gentoo GLSAs, CISA KEV,
-              <code>GrapheneOS/Vanadium</code> &amp; <code>hardened_malloc</code>, and RustSec <code>cargo audit</code>.
+              <code>upstream-monitor.yml</code> polls 7 active upstreams (<code>overlay-reven</code>, <code>openFyde</code>,
+              <code>Brunch</code>, <code>ThoriumOS</code>, <code>JemaOS</code>, <code>linux-surface</code>,
+              <code>chromebook-linux-audio</code>) and 14 CVE feeds: Chrome Releases / ChromiumDash, Linux CNA
+              <code>vulns.git</code> filtered against <code>scripts/hardware-baseline.json</code>,
+              <code>linux-firmware</code> Atom/OSV, <code>intel-microcode</code>, <code>cvelistV5</code> hardware CNAs,
+              Mesa, Gentoo GLSAs, CISA KEV, Vanadium, <code>hardened_malloc</code>, and RustSec.
             </p>
           </div>
         </div>
 
         <p>
-          Read the full engineering guide and triage SLA matrix in
+          Read the full guide and triage SLA matrix in
           <a href="https://github.com/adpaolucci/TitaniumOS/blob/main/docs/UPDATES_AND_PATCHING.md">docs/UPDATES_AND_PATCHING.md</a>.
         </p>
       </div>
@@ -192,7 +232,10 @@ repo sync -j"$(nproc)"</code></pre>
     <div class="container footer-grid">
       <div>
         <strong>TitaniumOS</strong>
-        <p>Security-hardened, de-Googled ChromiumOS fork (<code>amd64-titanium</code>). MIT License &copy; 2026 Andrew D. Paolucci.</p>
+        <p>
+          Independent open-source security fork of ChromiumOS (<code>amd64-generic</code> &rarr; <code>amd64-titanium</code>).
+          Zero third-party scripts, fonts, or telemetry. MIT License &copy; 2026 Andrew D. Paolucci.
+        </p>
       </div>
       <div>
         <strong>Documentation</strong>
@@ -202,6 +245,7 @@ repo sync -j"$(nproc)"</code></pre>
           <li><a href="offutt.html">Offutt Update Server</a></li>
           <li><a href="rot.html">Titanium RoT</a></li>
           <li><a href="install.html">Installation &amp; Verification</a></li>
+          <li><a href="build.html">Building from Source</a></li>
           <li><a href="faq.html">FAQ &amp; Threat Model</a></li>
         </ul>
       </div>
@@ -211,6 +255,7 @@ repo sync -j"$(nproc)"</code></pre>
           <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
           <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
+          <li><a href=".well-known/security.txt">security.txt</a></li>
         </ul>
       </div>
     </div>

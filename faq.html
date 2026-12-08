@@ -86,7 +86,9 @@
               <p>
                 No. TitaniumOS removes Gaia OAuth onboarding in OOBE via <code>0001-oobe-local-offline-accounts.patch</code> and sets
                 <code>BrowserSignin: 0</code> and <code>SyncDisabled: true</code> in managed browser policy. Encrypted
-                <code>cryptohome</code> storage is sealed locally using your passphrase and TPM 2.0 PCR state.
+                <code>cryptohome</code> storage is sealed locally using your passphrase and pure TPM 2.0 PCR state
+                (<code>-tpm tpm2 -tpm_dynamic</code> in <code>profiles/base</code>, with <code>0011</code>
+                <code>TPMA_NV_AUTHREAD</code> support on UEFI/OVMF firmware).
               </p>
             </div>
           </details>
@@ -98,8 +100,10 @@
                 Chromium already ships <strong>PartitionAlloc</strong> with <strong>BackupRefPtr (MiraclePtr)</strong> enabled in
                 <code>gn/chromium-titanium.args</code>, which provides deterministic UAF quarantine and pointer protection tailored
                 to Blink and V8. Injecting <code>libhardened_malloc.so</code> globally into Chromium conflicts with PartitionAlloc, so
-                TitaniumOS instead preloads <code>hardened_malloc</code> selectively on system daemons such as
-                <code>update_engine</code>, <code>shill</code>, <code>cryptohomed</code>, and <code>crosvm</code>.
+                TitaniumOS instead preloads <code>hardened_malloc</code> v13 (<code>CONFIG_SEAL_METADATA=false</code>)
+                selectively on 10 core system daemons: <code>update-engine</code>, <code>shill</code>,
+                <code>cryptohomed</code>, <code>chapsd</code>, <code>trunksd</code>, <code>attestationd</code>,
+                <code>cros-disks</code>, <code>chronyd</code>, <code>usbguard</code>, and <code>cras</code>.
               </p>
             </div>
           </details>
@@ -144,6 +148,24 @@
           </details>
 
           <details class="faq-item">
+            <summary>How does TitaniumOS support bare-metal PCs and track upstream hardware/CVE feeds?</summary>
+            <div class="faq-body">
+              <p>
+                <code>profiles/base</code> and <code>kernel/configs/titaniumos-amd64-hardware.config</code> align bare-metal
+                x86_64 driver, graphics, audio, and firmware coverage with ChromiumOS <code>overlay-reven</code> while
+                keeping Bluetooth, cameras, Thunderbolt/USB4, and legacy weak ciphers disabled. Builds embed early Intel
+                (151 files) and AMD (5 files) CPU microcode directly into <code>vmlinuz</code> via
+                <code>CONFIG_EXTRA_FIRMWARE</code>, ship a curated non-BT/non-camera <code>LINUX_FIRMWARE</code> subset
+                (695 files), enable <code>media-libs/mesa-reven</code> (<code>+radeonsi</code>) and BSD-3-Clause
+                <code>alsa-ucm-conf</code> (22 UCM2 suites), and enforce PKCS#7 SHA-512 signed kernel modules
+                (<code>CONFIG_MODULE_SIG_FORCE=y</code>). Daily <code>upstream-monitor.yml</code> triage tracks 7 active
+                public forks/upstreams and 14 CVE/advisory streams filtered against
+                <code>scripts/hardware-baseline.json</code>.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
             <summary>What post-quantum cryptography (PQC) defenses does TitaniumOS implement?</summary>
             <div class="faq-body">
               <p>
@@ -155,8 +177,9 @@
                 streaming <strong>SHA-512</strong> digests alongside <code>MetadataSignatureRsa</code>; and (3) Linux 6.6 enables
                 256-bit <code>SHA-512</code>/<code>SHA-3</code>/<code>AES-XTS</code>/<code>ChaCha20-Poly1305</code> while compiling
                 out legacy weak ciphers (<code>MD4</code>, <code>DES</code>, <code>3DES</code>, <code>Blowfish</code>, <code>CAST</code>,
-                <code>ARC4</code>). Commodity UEFI Secure Boot (<code>PK</code>/<code>KEK</code>/<code>db</code>) and ChromiumOS
-                <code>vboot</code> still rely on RSA firmware checks until x86_64 motherboard firmware standardizes PQC boot verification.
+                <code>ARC4</code>). Commodity UEFI Secure Boot (<code>PK</code>/<code>KEK</code>/<code>db</code>) relies on
+                RSA-4096 Authenticode checks and ChromiumOS <code>vboot</code> uses <code>RSA-8192 + SHA-512</code>
+                root/recovery keys until x86_64 motherboard firmware standardizes PQC boot verification.
               </p>
             </div>
           </details>
@@ -185,7 +208,10 @@
     <div class="container footer-grid">
       <div>
         <strong>TitaniumOS</strong>
-        <p>Security-hardened, de-Googled ChromiumOS fork (<code>amd64-titanium</code>). MIT License &copy; 2026 Andrew D. Paolucci.</p>
+        <p>
+          Independent open-source security fork of ChromiumOS (<code>amd64-generic</code> &rarr; <code>amd64-titanium</code>).
+          Zero third-party scripts, fonts, or telemetry. MIT License &copy; 2026 Andrew D. Paolucci.
+        </p>
       </div>
       <div>
         <strong>Documentation</strong>
@@ -196,6 +222,7 @@
           <li><a href="rot.html">Titanium RoT</a></li>
           <li><a href="install.html">Installation &amp; Verification</a></li>
           <li><a href="build.html">Building from Source</a></li>
+          <li><a href="faq.html">FAQ &amp; Threat Model</a></li>
         </ul>
       </div>
       <div>
@@ -204,9 +231,11 @@
           <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
           <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
+          <li><a href=".well-known/security.txt">security.txt</a></li>
         </ul>
       </div>
     </div>
   </footer>
+  <div id="copy-status" class="sr-only" aria-live="polite"></div>
 </body>
 </html>

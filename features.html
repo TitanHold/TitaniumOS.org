@@ -59,11 +59,15 @@
 
         <div class="grid-2">
           <div class="card">
-            <h3>Offline Local Cryptohome Accounts</h3>
+            <h3>Offline Local Cryptohome Accounts (Pure TPM 2.0)</h3>
             <p>
               During OOBE, <code>login_manager</code> passes <code>--disable-gaia-services</code>, <code>--disable-cloud-import</code>,
-              and <code>--disable-sync</code> while <code>cryptohome</code> disables Gaia escrow factors and binds
-              user vaults strictly to local passphrases and TPM 2.0 PCR measurements.
+              and <code>--disable-sync</code> (patches <code>0001</code> &amp; <code>0008</code>) while <code>cryptohome</code>
+              disables Gaia escrow factors and binds user vaults strictly to local passphrases and pure TPM 2.0 PCR
+              measurements (<code>-tpm tpm2 -tpm_dynamic</code> in <code>profiles/base</code>). Patch
+              <code>0011-vboot-tpm2-uefi-nvread-authread.patch</code> updates <code>vboot_reference</code>
+              <code>TlclRead</code> to retry <code>TPMA_NV_AUTHREAD</code> index-self authorization when UEFI firmware
+              randomizes <code>platformAuth</code>.
             </p>
           </div>
           <div class="card">
@@ -107,7 +111,8 @@
             <ul class="clean-list">
               <li><strong>Toolchain CFLAGS</strong>: <code>-fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection -fcf-protection=full</code></li>
               <li><strong>Linker LDFLAGS</strong>: <code>-Wl,-z,relro,-z,now,-z,noexecstack</code></li>
-              <li><strong>System Daemons</strong>: GrapheneOS <code>hardened_malloc</code> v13 (<code>CONFIG_SEAL_METADATA=false</code> for broad non-PKU x86_64 portability, keeping guard slabs and zero-on-free) via <code>with-hardened-malloc</code> on <code>update_engine</code>, <code>shill</code>, <code>cryptohomed</code>, <code>chapsd</code>, <code>crosvm</code>, <code>trunksd</code>, and <code>attestationd</code>.</li>
+              <li><strong>System Daemons (10-Daemon Allowlist)</strong>: GrapheneOS <code>hardened_malloc</code> v13 (<code>CONFIG_SEAL_METADATA=false</code> for broad non-PKU x86_64 portability, keeping guard slabs and zero-on-free) via <code>with-hardened-malloc</code> and Upstart overrides on <code>update-engine</code>, <code>shill</code>, <code>cryptohomed</code>, <code>chapsd</code>, <code>trunksd</code>, <code>attestationd</code>, <code>cros-disks</code>, <code>chronyd</code>, <code>usbguard</code>, and <code>cras</code> (with <code>RLIMIT_AS=unlimited</code> on <code>shill</code>, <code>cros-disks</code>, and <code>chronyd</code> for guard arenas).</li>
+              <li><strong>Bare-Metal Hardware &amp; Driver Parity (<code>overlay-reven</code>)</strong>: <code>kernel/configs/titaniumos-amd64-hardware.config</code> (125 verified 6.6 symbols), early CPU microcode embedded directly in <code>vmlinuz</code> (151 Intel + 5 AMD blobs via <code>CONFIG_EXTRA_FIRMWARE</code>), curated non-BT/non-camera <code>LINUX_FIRMWARE</code> (695 files), <code>media-libs/mesa-reven</code> (<code>+radeonsi</code> + Vulkan ICDs), BSD-3-Clause <code>alsa-ucm-conf</code> (22 UCM2 suites), and 100% PKCS#7 SHA-512 signed kernel modules (<code>CONFIG_MODULE_SIG_FORCE=y</code>).</li>
               <li><strong>USBGuard (<code>/etc/usbguard/rules.conf</code>)</strong>: Permits internal root hubs and wired boot HID keyboards/mice while blocking untrusted USB mass storage and network dongles by default.</li>
             </ul>
           </div>
@@ -144,8 +149,9 @@ kernel.perf_event_paranoid = 3</code></pre>
           </p>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="browser-policy-caption">
           <table class="data-table">
+            <caption id="browser-policy-caption" class="sr-only">Hardened Chromium managed policies and GN compile flags</caption>
             <thead>
               <tr>
                 <th scope="col">Policy / GN Flag</th>
@@ -155,47 +161,47 @@ kernel.perf_event_paranoid = 3</code></pre>
             </thead>
             <tbody>
               <tr>
-                <td><code>DefaultJavaScriptJitSetting</code></td>
+                <th scope="row"><code>DefaultJavaScriptJitSetting</code></th>
                 <td><code>2</code> (Block by default)</td>
                 <td>Disables V8 JIT compiler globally while allowing per-site opt-in for trusted apps.</td>
               </tr>
               <tr>
-                <td><code>pdf_enable_v8</code> &amp; <code>pdf_enable_xfa</code></td>
+                <th scope="row"><code>pdf_enable_v8</code> &amp; <code>pdf_enable_xfa</code></th>
                 <td><code>false</code></td>
                 <td>Strips PDFium's embedded V8 JavaScript and XFA XML engines while preserving static PDF rendering.</td>
               </tr>
               <tr>
-                <td><code>ExtensionInstallBlocklist</code></td>
+                <th scope="row"><code>ExtensionInstallBlocklist</code></th>
                 <td><code>["*"]</code></td>
                 <td>Blocks browser extensions by default (matching Vanadium) with explicit owner allowlisting support.</td>
               </tr>
               <tr>
-                <td><code>SitePerProcess</code></td>
+                <th scope="row"><code>SitePerProcess</code></th>
                 <td><code>true</code></td>
                 <td>Enforces dedicated OS processes per origin to mitigate Spectre/cross-site leaks.</td>
               </tr>
               <tr>
-                <td><code>HttpsOnlyMode</code> &amp; <code>DnsOverHttpsMode</code></td>
+                <th scope="row"><code>HttpsOnlyMode</code> &amp; <code>DnsOverHttpsMode</code></th>
                 <td><code>force_enabled</code> / <code>secure</code></td>
                 <td>Forces HTTPS navigation and encrypted Quad9 DoH DNS resolution.</td>
               </tr>
               <tr>
-                <td><code>PostQuantumKeyAgreementEnabled</code>, <code>SSLVersionMin</code>, &amp; <code>EncryptedClientHello</code></td>
+                <th scope="row"><code>PostQuantumKeyAgreementEnabled</code>, <code>SSLVersionMin</code>, &amp; <code>EncryptedClientHello</code></th>
                 <td><code>true</code> / <code>tls1.2</code> / enabled</td>
                 <td>Enforces hybrid TLS 1.3 <code>X25519MLKEM768</code> key exchange, blocks SSL/TLS 1.0/1.1 downgrades, and encrypts SNI metadata against Harvest Now, Decrypt Later capture.</td>
               </tr>
               <tr>
-                <td><code>Disable3DAPIs</code> &amp; <code>--disable-webgl</code></td>
+                <th scope="row"><code>Disable3DAPIs</code> &amp; <code>--disable-webgl</code></th>
                 <td><code>true</code> / enabled</td>
                 <td>Neutralizes WebGL, WebGL2, and WebGPU GPU-driver shader attack surfaces.</td>
               </tr>
               <tr>
-                <td><code>WebRtcIPHandling</code></td>
+                <th scope="row"><code>WebRtcIPHandling</code></th>
                 <td><code>disable_non_proxied_udp</code></td>
                 <td>Prevents local LAN/interface IP address enumeration via WebRTC ICE candidates.</td>
               </tr>
               <tr>
-                <td>WebUSB / Bluetooth / Printing / Capture</td>
+                <th scope="row">WebUSB / Bluetooth / Printing / Capture</th>
                 <td><code>2</code> / <code>false</code></td>
                 <td>Blocks hardware peripherals, printing/CUPS, webcam video, and microphone audio capture by default.</td>
               </tr>
@@ -229,8 +235,11 @@ kernel.perf_event_paranoid = 3</code></pre>
             <h3>MAC Randomization &amp; Appliance Profile</h3>
             <p>
               <code>shill</code> enforces <code>WiFi.ScanMACPolicy=Random</code> alongside randomized interface MACs prior to
-              association. Workstation builds lock down <code>crosvm</code> (virgl 3D, USB passthrough, and clipboard off by
-              default), while <code>profiles/appliance</code> omits KVM/<code>crosvm</code> altogether.
+              association. Workstation builds (<code>profiles/base</code>) enforce <code>0010-vm-tools-concierge-hardening.patch</code>
+              and lock down <code>crosvm</code> (virgl 3D, USB passthrough, and clipboard off by default), while
+              <code>profiles/appliance</code> omits KVM/<code>crosvm</code> altogether. <code>profiles/dev-autologin</code>
+              isolates automated VM/CI testing flags (<code>titaniumos_autologin</code> + <code>tpm_insecure_fallback</code>)
+              outside production builds.
             </p>
           </div>
         </div>
@@ -276,6 +285,18 @@ kernel.perf_event_paranoid = 3</code></pre>
             </ul>
           </div>
         </div>
+
+        <div class="callout">
+          <strong>Upstream Fork &amp; Hardware CVE Feed Monitoring (<code>upstream-monitor.yml</code>):</strong>
+          <code>scripts/upstream-sources.json</code> and <code>.github/workflows/upstream-monitor.yml</code> monitor 7 active
+          public upstreams (<code>overlay-reven</code>, <code>openFyde</code>, <code>Brunch</code>, <code>ThoriumOS</code>,
+          <code>JemaOS</code>, <code>linux-surface</code>, <code>chromebook-linux-audio</code>; archived
+          <code>eupnea-project</code> and <code>WayneOS</code> kept with <code>poll: false</code>) under strict permissive
+          licensing and <code>dm-verity</code>/<code>kCFI</code> import boundaries, plus 14 daily CVE/advisory feeds (including
+          Linux CNA <code>vulns.git</code> tagged against <code>scripts/hardware-baseline.json</code>,
+          <code>linux-firmware</code> Atom/OSV, <code>intel-microcode</code>, <code>cvelistV5</code> hardware vendor CNAs,
+          Mesa, Gentoo GLSA, CISA KEV, ChromiumDash, Vanadium, and <code>hardened_malloc</code>).
+        </div>
       </div>
     </section>
   </main>
@@ -284,12 +305,16 @@ kernel.perf_event_paranoid = 3</code></pre>
     <div class="container footer-grid">
       <div>
         <strong>TitaniumOS</strong>
-        <p>Security-hardened, de-Googled ChromiumOS fork (<code>amd64-titanium</code>). MIT License &copy; 2026 Andrew D. Paolucci.</p>
+        <p>
+          Independent open-source security fork of ChromiumOS (<code>amd64-generic</code> &rarr; <code>amd64-titanium</code>).
+          Zero third-party scripts, fonts, or telemetry. MIT License &copy; 2026 Andrew D. Paolucci.
+        </p>
       </div>
       <div>
         <strong>Documentation</strong>
         <ul class="footer-links">
           <li><a href="index.html">Overview</a></li>
+          <li><a href="features.html">Security Features</a></li>
           <li><a href="offutt.html">Offutt Update Server</a></li>
           <li><a href="rot.html">Titanium RoT</a></li>
           <li><a href="install.html">Installation &amp; Verification</a></li>
@@ -303,6 +328,7 @@ kernel.perf_event_paranoid = 3</code></pre>
           <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
           <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
+          <li><a href=".well-known/security.txt">security.txt</a></li>
         </ul>
       </div>
     </div>

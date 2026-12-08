@@ -585,7 +585,7 @@ h3 {
   vertical-align: top;
 }
 
-.data-table th {
+.data-table thead th {
   background: var(--surface-alt);
   font-weight: 700;
   font-size: 0.84rem;
@@ -594,6 +594,16 @@ h3 {
   color: var(--ink-muted);
 }
 
+.data-table tbody th[scope="row"] {
+  background: transparent;
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+
+.data-table tbody tr:last-child th,
 .data-table tbody tr:last-child td {
   border-bottom: none;
 }

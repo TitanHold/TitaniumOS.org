@@ -48,24 +48,33 @@ jobs:
             echo "CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID not configured; skipping deploy."
           fi
 
-      - name: Stage Static Assets (Excluding Repository Docs & Metadata)
+      - name: Stage Static Assets (Explicit Allowlist)
         if: steps.cf-secrets.outputs.ready == 'true'
         shell: bash
         run: |
           set -euo pipefail
           STAGE_DIR="${RUNNER_TEMP}/titaniumos-pages-dist"
           rm -rf "${STAGE_DIR}"
-          mkdir -p "${STAGE_DIR}"
-          rsync -a \
-            --exclude='.git' \
-            --exclude='.github' \
-            --exclude='README.md' \
-            --exclude='scripts' \
-            --exclude='CNAME' \
-            --exclude='LICENSE' \
-            ./ "${STAGE_DIR}/"
+          mkdir -p "${STAGE_DIR}/.well-known" "${STAGE_DIR}/assets"
+          cp -a \
+            index.html \
+            features.html \
+            offutt.html \
+            rot.html \
+            install.html \
+            build.html \
+            faq.html \
+            _headers \
+            robots.txt \
+            sitemap.xml \
+            "${STAGE_DIR}/"
+          cp -a .well-known/security.txt "${STAGE_DIR}/.well-known/security.txt"
+          cp -a assets/css assets/js assets/img "${STAGE_DIR}/assets/"
           test ! -e "${STAGE_DIR}/README.md"
           test ! -e "${STAGE_DIR}/scripts"
+          test ! -e "${STAGE_DIR}/CNAME"
+          test ! -e "${STAGE_DIR}/LICENSE"
+          test ! -e "${STAGE_DIR}/.github"
           test -f "${STAGE_DIR}/_headers"
           test -f "${STAGE_DIR}/.well-known/security.txt"
 

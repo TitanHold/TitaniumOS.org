@@ -202,8 +202,9 @@
           </div>
 
           <div class="tab-panel" role="tabpanel" id="panel-endpoints" aria-labelledby="tab-endpoints" hidden>
-            <div class="table-wrap">
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="endpoints-caption">
               <table class="data-table">
+                <caption id="endpoints-caption" class="sr-only">Offutt HTTP and Omaha v3 API endpoints</caption>
                 <thead>
                   <tr>
                     <th scope="col">Method &amp; Path</th>
@@ -212,27 +213,27 @@
                 </thead>
                 <tbody>
                   <tr>
-                    <td><code>POST /service/update2</code></td>
+                    <th scope="row"><code>POST /service/update2</code></th>
                     <td>Omaha v3 endpoint for ChromiumOS <code>update_engine</code> (delta/full negotiation, 64 KiB cap, 503 if catalog expired).</td>
                   </tr>
                   <tr>
-                    <td><code>GET /api/v1/channels</code></td>
+                    <th scope="row"><code>GET /api/v1/channels</code></th>
                     <td>JSON summary of <code>stable</code>, <code>beta</code>, <code>alpha</code>, and <code>canary</code> tracks plus <code>key_id</code>, <code>pqc_key_id</code>, and active epoch.</td>
                   </tr>
                   <tr>
-                    <td><code>GET /api/v1/channels/{channel}/latest</code></td>
+                    <th scope="row"><code>GET /api/v1/channels/{channel}/latest</code></th>
                     <td>Latest release metadata, SHA-256 &amp; SHA-512 digests, and dual Ed25519 + ML-DSA-87 catalog signatures.</td>
                   </tr>
                   <tr>
-                    <td><code>GET /api/v1/catalog.json</code></td>
+                    <th scope="row"><code>GET /api/v1/catalog.json</code></th>
                     <td>Raw schema v2 <code>SignedCatalogEnvelope</code> for independent mirrors and auditors.</td>
                   </tr>
                   <tr>
-                    <td><code>GET /payloads/{filename}</code></td>
+                    <th scope="row"><code>GET /payloads/{filename}</code></th>
                     <td>Content-addressed binary payload streaming with HTTP <code>Range</code> support or <code>302</code> to S3/R2 SigV4 URL.</td>
                   </tr>
                   <tr>
-                    <td><code>GET /healthz</code> &amp; <code>GET /metrics</code></td>
+                    <th scope="row"><code>GET /healthz</code> &amp; <code>GET /metrics</code></th>
                     <td>Catalog freshness health probe and aggregate-only Prometheus counters.</td>
                   </tr>
                 </tbody>
@@ -259,20 +260,26 @@
           </div>
           <pre><code>offutt-ctl keygen --out-dir ./offutt-keys --rsa-bits 4096
 offutt-ctl init-catalog \
-  --app-id '{717A4105-A3D6-46E2-9E41-717A41050001}' \
   --board amd64-titanium \
   --ed25519-key ./offutt-keys/offutt-ed25519.key \
   --mldsa87-key ./offutt-keys/offutt-mldsa87.key \
   --mldsa87-pubkey ./offutt-keys/offutt-mldsa87.pub \
   --rsa-pubkey ./offutt-keys/update-payload-key.pub.pem \
   --out ./catalog.json
+offutt-ctl sign-payload \
+  --file ./titaniumos-2026.12.08.1-amd64-titanium.bin \
+  --rsa-key ./offutt-keys/update-payload-key.pem \
+  --ed25519-key ./offutt-keys/offutt-ed25519.key \
+  --mldsa87-key ./offutt-keys/offutt-mldsa87.key \
+  &gt; ./titaniumos-2026.12.08.1-amd64-titanium.bin.offutt.sig.json
 offutt-ctl publish \
-  --catalog ./catalog.json --channel stable --version 2026.12.05.0 \
-  --file ./titaniumos-2026.12.05.0-full.bin \
+  --catalog ./catalog.json --channel stable --version 2026.12.08.1 \
+  --file ./titaniumos-2026.12.08.1-full.bin \
   --rsa-key ./offutt-keys/update-payload-key.pem \
   --ed25519-key ./offutt-keys/offutt-ed25519.key \
   --mldsa87-key ./offutt-keys/offutt-mldsa87.key \
   --mldsa87-pubkey ./offutt-keys/offutt-mldsa87.pub \
+  --metadata-size &lt;METADATA_SIZE_BYTES&gt; \
   --storage-dir /var/lib/offutt/payloads
 offutt-server /etc/offutt/offutt.toml</code></pre>
         </div>
@@ -284,13 +291,17 @@ offutt-server /etc/offutt/offutt.toml</code></pre>
     <div class="container footer-grid">
       <div>
         <strong>TitaniumOS</strong>
-        <p>Security-hardened, de-Googled ChromiumOS fork (<code>amd64-titanium</code>). MIT License &copy; 2026 Andrew D. Paolucci.</p>
+        <p>
+          Independent open-source security fork of ChromiumOS (<code>amd64-generic</code> &rarr; <code>amd64-titanium</code>).
+          Zero third-party scripts, fonts, or telemetry. MIT License &copy; 2026 Andrew D. Paolucci.
+        </p>
       </div>
       <div>
         <strong>Documentation</strong>
         <ul class="footer-links">
           <li><a href="index.html">Overview</a></li>
           <li><a href="features.html">Security Features</a></li>
+          <li><a href="offutt.html">Offutt Update Server</a></li>
           <li><a href="rot.html">Titanium RoT</a></li>
           <li><a href="install.html">Installation &amp; Verification</a></li>
           <li><a href="build.html">Building from Source</a></li>
@@ -303,6 +314,7 @@ offutt-server /etc/offutt/offutt.toml</code></pre>
           <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
           <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
+          <li><a href=".well-known/security.txt">security.txt</a></li>
         </ul>
       </div>
     </div>
