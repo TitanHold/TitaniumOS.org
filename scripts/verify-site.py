@@ -48,6 +48,9 @@ class PageAuditor(HTMLParser):
         self.in_title = False
         self.title_parts: list[str] = []
         self.meta_description = ""
+        self.canonical_urls: list[str] = []
+        self.og_meta: dict[str, str] = {}
+        self.duplicate_og_props: list[str] = []
         self.in_script = False
         self.inline_script_chars = 0
         self.inline_style_attrs = 0
@@ -96,8 +99,15 @@ class PageAuditor(HTMLParser):
         elif tag_l == "title":
             self.in_title = True
         elif tag_l == "meta":
-            if (attr_map.get("name") or "").lower() == "description":
-                self.meta_description = (attr_map.get("content") or "").strip()
+            name = (attr_map.get("name") or "").lower()
+            prop = (attr_map.get("property") or "").lower()
+            content = (attr_map.get("content") or "").strip()
+            if name == "description":
+                self.meta_description = content
+            elif prop.startswith("og:"):
+                if prop in self.og_meta:
+                    self.duplicate_og_props.append(prop)
+                self.og_meta[prop] = content
         elif tag_l == "script":
             src = (attr_map.get("src") or "").strip()
             if src:
@@ -109,7 +119,10 @@ class PageAuditor(HTMLParser):
                 self.in_script = True
         elif tag_l == "link":
             rel = (attr_map.get("rel") or "").lower()
+            rel_tokens = set(rel.split())
             href = (attr_map.get("href") or "").strip()
+            if "canonical" in rel_tokens:
+                self.canonical_urls.append(href)
             if href and any(r in rel for r in ("stylesheet", "icon")):
                 if href.startswith(("http://", "https://", "//")):
                     self.external_asset_refs.append(f"<link rel={rel!r} href={href!r}>")
@@ -263,7 +276,7 @@ class PageAuditor(HTMLParser):
             self.inline_script_chars += len(data.strip())
 
 
-def audit_html_and_links(errors: list[str]) -> set[str]:
+def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
     html_files = sorted(SITE_ROOT.glob("*.html"))
     expected_set = set(EXPECTED_PAGES)
     found_names = {p.name for p in html_files}
@@ -271,6 +284,7 @@ def audit_html_and_links(errors: list[str]) -> set[str]:
         errors.append(f"Missing expected HTML page: {missing}")
 
     audits: dict[Path, PageAuditor] = {}
+    page_canonicals: dict[str, str] = {}
     for html_path in html_files:
         raw_bytes = html_path.read_bytes()
         rel = html_path.name
@@ -295,6 +309,40 @@ def audit_html_and_links(errors: list[str]) -> set[str]:
             errors.append(f"{rel}: empty <title>")
         if not auditor.meta_description:
             errors.append(f"{rel}: missing or empty <meta name='description'>")
+
+        canonical = ""
+        if len(auditor.canonical_urls) == 0:
+            errors.append(f"{rel}: missing <link rel='canonical'>")
+        elif len(auditor.canonical_urls) > 1:
+            errors.append(f"{rel}: multiple <link rel='canonical'> elements found")
+        else:
+            canonical = auditor.canonical_urls[0]
+            if not canonical:
+                errors.append(f"{rel}: empty <link rel='canonical'> href")
+            else:
+                page_canonicals[rel] = canonical
+
+        for dup_og in auditor.duplicate_og_props:
+            errors.append(f"{rel}: duplicate Open Graph meta property '{dup_og}'")
+
+        if auditor.og_meta.get("og:type") != "website":
+            errors.append(f"{rel}: missing or invalid <meta property='og:type' content='website'>")
+        og_title = auditor.og_meta.get("og:title", "")
+        if not og_title:
+            errors.append(f"{rel}: missing or empty <meta property='og:title'>")
+        elif title and og_title != title:
+            errors.append(f"{rel}: og:title {og_title!r} does not match <title> {title!r}")
+        og_desc = auditor.og_meta.get("og:description", "")
+        if not og_desc:
+            errors.append(f"{rel}: missing or empty <meta property='og:description'>")
+        elif auditor.meta_description and og_desc != auditor.meta_description:
+            errors.append(f"{rel}: og:description does not match <meta name='description'>")
+        og_url = auditor.og_meta.get("og:url", "")
+        if not og_url:
+            errors.append(f"{rel}: missing or empty <meta property='og:url'>")
+        elif canonical and og_url != canonical:
+            errors.append(f"{rel}: og:url {og_url!r} does not match canonical {canonical!r}")
+
         if auditor.h1_count != 1:
             errors.append(f"{rel}: expected exactly 1 <h1>, found {auditor.h1_count}")
         if auditor.inline_script_chars > 0:
@@ -392,7 +440,7 @@ def audit_html_and_links(errors: list[str]) -> set[str]:
                     f"{html_path.name}: stale claim associating 'crosvm' with hardened_malloc daemon preload"
                 )
 
-    return found_names
+    return found_names, page_canonicals
 
 
 def audit_svgs(errors: list[str]) -> None:
@@ -436,7 +484,9 @@ def audit_svgs(errors: list[str]) -> None:
             errors.append(f"{rel}: external url() reference prohibited inside SVG")
 
 
-def audit_sitemap(found_html_names: set[str], errors: list[str]) -> None:
+def audit_sitemap(
+    found_html_names: set[str], page_canonicals: dict[str, str], errors: list[str]
+) -> None:
     sitemap_path = SITE_ROOT / "sitemap.xml"
     if not sitemap_path.is_file():
         errors.append("Missing sitemap.xml")
@@ -456,6 +506,7 @@ def audit_sitemap(found_html_names: set[str], errors: list[str]) -> None:
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     loc_nodes = root.findall(".//sm:loc", ns) or root.findall(".//loc")
     sitemap_pages: list[str] = []
+    sitemap_urls: dict[str, str] = {}
     prefix = "https://titaniumos.org/"
     for node in loc_nodes:
         loc = (node.text or "").strip()
@@ -465,6 +516,7 @@ def audit_sitemap(found_html_names: set[str], errors: list[str]) -> None:
         slug = loc[len(prefix) :]
         page = "index.html" if slug == "" else slug
         sitemap_pages.append(page)
+        sitemap_urls[page] = loc
 
     if len(sitemap_pages) != len(set(sitemap_pages)):
         errors.append("sitemap.xml: duplicate <loc> entries detected")
@@ -474,6 +526,13 @@ def audit_sitemap(found_html_names: set[str], errors: list[str]) -> None:
         errors.append(f"sitemap.xml: missing HTML page '{missing}'")
     for extra in sorted(sitemap_set - found_html_names):
         errors.append(f"sitemap.xml: lists non-existent HTML page '{extra}'")
+
+    for page, canonical in sorted(page_canonicals.items()):
+        expected_loc = sitemap_urls.get(page)
+        if expected_loc and canonical != expected_loc:
+            errors.append(
+                f"{page}: canonical '{canonical}' does not match sitemap.xml <loc> '{expected_loc}'"
+            )
 
 
 def audit_css(errors: list[str]) -> None:
@@ -585,9 +644,9 @@ def audit_protected_titles_and_encoding(errors: list[str]) -> None:
 
 def main() -> int:
     errors: list[str] = []
-    found_html_names = audit_html_and_links(errors)
+    found_html_names, page_canonicals = audit_html_and_links(errors)
     audit_svgs(errors)
-    audit_sitemap(found_html_names, errors)
+    audit_sitemap(found_html_names, page_canonicals, errors)
     audit_css(errors)
     audit_headers_and_metadata(errors)
     audit_protected_titles_and_encoding(errors)
