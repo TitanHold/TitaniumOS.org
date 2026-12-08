@@ -610,6 +610,31 @@ def audit_headers_and_metadata(errors: list[str]) -> None:
                         "_headers Content-Security-Policy does not match Strict CSP documented in README.md"
                     )
 
+        assets_block = re.search(
+            r"(?ms)^/assets/\*\s*\n((?:[ \t]+\S[^\n]*\n?)*)",
+            hdr,
+        )
+        if assets_block:
+            assets_headers = assets_block.group(1)
+            cc_match = re.search(r"^\s*Cache-Control:\s*(.+)$", assets_headers, re.MULTILINE | re.IGNORECASE)
+            if cc_match and re.search(r"\bimmutable\b", cc_match.group(1), re.IGNORECASE):
+                hashed_asset_re = re.compile(r"[.-][0-9a-f]{8,}\.[a-z0-9]+$", re.IGNORECASE)
+                unhashed_refs: list[str] = []
+                for html_path in sorted(SITE_ROOT.glob("*.html")):
+                    auditor = PageAuditor()
+                    auditor.feed(html_path.read_text(encoding="utf-8"))
+                    auditor.close()
+                    for _, ref in auditor.internal_refs:
+                        clean_ref = ref.partition("#")[0].partition("?")[0].lstrip("/")
+                        if clean_ref.startswith("assets/") and not hashed_asset_re.search(clean_ref):
+                            if clean_ref not in unhashed_refs:
+                                unhashed_refs.append(clean_ref)
+                if unhashed_refs:
+                    sample = ", ".join(unhashed_refs[:3])
+                    errors.append(
+                        f"_headers /assets/* Cache-Control must not use 'immutable' with unhashed HTML asset refs ({sample})"
+                    )
+
     for req_file in ("CNAME", "robots.txt", "sitemap.xml", ".well-known/security.txt", "LICENSE"):
         if not (SITE_ROOT / req_file).is_file():
             errors.append(f"Missing required metadata file: {req_file}")
