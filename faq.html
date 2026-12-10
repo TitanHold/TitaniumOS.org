@@ -5,34 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FAQ &amp; Threat Model — TitaniumOS</title>
   <meta name="description" content="Frequently asked technical questions about TitaniumOS threat model, amd64-generic hardware limits, ChromeOS Flex differences, offline accounts, crosvm, and Offutt.">
-  <link rel="canonical" href="https://titaniumos.org/faq.html">
+  <link rel="canonical" href="https://titaniumos.org/faq">
   <meta property="og:type" content="website">
   <meta property="og:title" content="FAQ &amp; Threat Model — TitaniumOS">
   <meta property="og:description" content="Frequently asked technical questions about TitaniumOS threat model, amd64-generic hardware limits, ChromeOS Flex differences, offline accounts, crosvm, and Offutt.">
-  <meta property="og:url" content="https://titaniumos.org/faq.html">
-  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
-  <link rel="stylesheet" href="assets/css/titanium.css">
-  <script src="assets/js/site.js" defer></script>
+  <meta property="og:url" content="https://titaniumos.org/faq">
+  <meta property="og:image" content="https://titaniumos.org/assets/img/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TitaniumOS: security-hardened, de-Googled ChromiumOS">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FAQ &amp; Threat Model — TitaniumOS">
+  <meta name="twitter:description" content="Frequently asked technical questions about TitaniumOS threat model, amd64-generic hardware limits, ChromeOS Flex differences, offline accounts, crosvm, and Offutt.">
+  <meta name="twitter:image" content="https://titaniumos.org/assets/img/og-card.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <script src="/assets/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/assets/css/titanium.css">
+  <script src="/assets/js/site.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="index.html">
-        <img class="brand-mark" src="assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
+      <a class="brand" href="/">
+        <img class="brand-mark" src="/assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
         <span>TitaniumOS</span>
       </a>
 
       <div class="header-controls">
         <nav class="site-nav" id="primary-nav" aria-label="Primary navigation">
-          <a href="index.html">Overview</a>
-          <a href="features.html">Features</a>
-          <a href="offutt.html">Offutt</a>
-          <a href="rot.html">RoT</a>
-          <a href="install.html">Install</a>
-          <a href="build.html">Build</a>
-          <a href="faq.html" aria-current="page">FAQ</a>
+          <a href="/">Overview</a>
+          <a href="/features">Features</a>
+          <a href="/offutt">Offutt</a>
+          <a href="/rot">RoT</a>
+          <a href="/install">Install</a>
+          <a href="/build">Build</a>
+          <a href="/faq" aria-current="page">FAQ</a>
         </nav>
         <button type="button" class="btn-icon" id="theme-toggle">Dark theme</button>
         <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="primary-nav" aria-expanded="false">Menu</button>
@@ -79,7 +88,7 @@
                 on enrolling your own UEFI Secure Boot <code>PK</code>/<code>KEK</code>/<code>db</code> keys, clearing Microsoft/third-party
                 CAs, locking BIOS/UEFI settings, and enabling TPM 2.0 and VT-d / AMD-Vi IOMMU. TitaniumOS cannot mitigate
                 compromised proprietary firmware (such as Intel ME or AMD PSP) below the UEFI root on software alone,
-                which is why <a href="rot.html">Titanium RoT</a> is planned as an external hardware Platform Root of Trust
+                which is why <a href="/rot">Titanium RoT</a> is planned as an external hardware Platform Root of Trust
                 to verify SPI BIOS flash before x86 reset release.
               </p>
             </div>
@@ -199,7 +208,7 @@
                 An <code>STM32H723</code> bridge MCU coordinates a discrete <strong>SPI TPM 2.0</strong> module and a
                 <strong>USB HSM</strong>, holds <code>RST#</code> low via an open-drain <code>BSS138</code> gate while
                 hashing the BIOS SPI flash through a <code>TS3A27518E</code> mux, and pushes dual-signed telemetry over
-                isolated Ethernet. Read the full hardware specification on the <a href="rot.html">Titanium RoT page</a>
+                isolated Ethernet. Read the full hardware specification on the <a href="/rot">Titanium RoT page</a>
                 or in the <a href="https://github.com/adpaolucci/TitaniumOS/wiki/Titanium-RoT">TitaniumOS Wiki</a>.
               </p>
             </div>
@@ -221,13 +230,13 @@
       <div>
         <strong>Documentation</strong>
         <ul class="footer-links">
-          <li><a href="index.html">Overview</a></li>
-          <li><a href="features.html">Security Features</a></li>
-          <li><a href="offutt.html">Offutt Update Server</a></li>
-          <li><a href="rot.html">Titanium RoT</a></li>
-          <li><a href="install.html">Installation &amp; Verification</a></li>
-          <li><a href="build.html">Building from Source</a></li>
-          <li><a href="faq.html">FAQ &amp; Threat Model</a></li>
+          <li><a href="/">Overview</a></li>
+          <li><a href="/features">Security Features</a></li>
+          <li><a href="/offutt">Offutt Update Server</a></li>
+          <li><a href="/rot">Titanium RoT</a></li>
+          <li><a href="/install">Installation &amp; Verification</a></li>
+          <li><a href="/build">Building from Source</a></li>
+          <li><a href="/faq">FAQ &amp; Threat Model</a></li>
         </ul>
       </div>
       <div>
@@ -236,7 +245,7 @@
           <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
           <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
-          <li><a href=".well-known/security.txt">security.txt</a></li>
+          <li><a href="/.well-known/security.txt">security.txt</a></li>
         </ul>
       </div>
     </div>

@@ -12,8 +12,10 @@ Static website and technical documentation hub for **[TitaniumOS](https://github
 
 ```bash
 python3 scripts/verify-site.py
-python3 -m http.server 8080
+python3 scripts/serve.py 8080
 ```
+
+Pages use extensionless URLs (`/faq`, `/features`), matching how Cloudflare Pages serves `faq.html`. `scripts/serve.py` reproduces that routing locally, including the `404.html` page. A plain `python3 -m http.server` won't resolve the extensionless links.
 
 ## Deployment
 

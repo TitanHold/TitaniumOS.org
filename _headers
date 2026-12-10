@@ -32,5 +32,5 @@ https://:version.:project.pages.dev/*
 /
   Cache-Control: public, max-age=0, must-revalidate
 
-/*.html
-  Cache-Control: public, max-age=0, must-revalidate
+# Pages serve HTML at extensionless URLs (/faq, /features, ...), so a /*.html rule never
+# matches. Cloudflare Pages already sends HTML with max-age=0, must-revalidate by default.

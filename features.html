@@ -5,34 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Security Architecture &amp; Features — TitaniumOS</title>
   <meta name="description" content="Detailed technical specification of TitaniumOS hardening: de-Googled local accounts, Linux 6.6 KSPP kernel hardening, hardened_malloc, Vanadium browser policy, and crosvm isolation.">
-  <link rel="canonical" href="https://titaniumos.org/features.html">
+  <link rel="canonical" href="https://titaniumos.org/features">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Security Architecture &amp; Features — TitaniumOS">
   <meta property="og:description" content="Detailed technical specification of TitaniumOS hardening: de-Googled local accounts, Linux 6.6 KSPP kernel hardening, hardened_malloc, Vanadium browser policy, and crosvm isolation.">
-  <meta property="og:url" content="https://titaniumos.org/features.html">
-  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
-  <link rel="stylesheet" href="assets/css/titanium.css">
-  <script src="assets/js/site.js" defer></script>
+  <meta property="og:url" content="https://titaniumos.org/features">
+  <meta property="og:image" content="https://titaniumos.org/assets/img/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TitaniumOS: security-hardened, de-Googled ChromiumOS">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Security Architecture &amp; Features — TitaniumOS">
+  <meta name="twitter:description" content="Detailed technical specification of TitaniumOS hardening: de-Googled local accounts, Linux 6.6 KSPP kernel hardening, hardened_malloc, Vanadium browser policy, and crosvm isolation.">
+  <meta name="twitter:image" content="https://titaniumos.org/assets/img/og-card.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <script src="/assets/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/assets/css/titanium.css">
+  <script src="/assets/js/site.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="index.html">
-        <img class="brand-mark" src="assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
+      <a class="brand" href="/">
+        <img class="brand-mark" src="/assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
         <span>TitaniumOS</span>
       </a>
 
       <div class="header-controls">
         <nav class="site-nav" id="primary-nav" aria-label="Primary navigation">
-          <a href="index.html">Overview</a>
-          <a href="features.html" aria-current="page">Features</a>
-          <a href="offutt.html">Offutt</a>
-          <a href="rot.html">RoT</a>
-          <a href="install.html">Install</a>
-          <a href="build.html">Build</a>
-          <a href="faq.html">FAQ</a>
+          <a href="/">Overview</a>
+          <a href="/features" aria-current="page">Features</a>
+          <a href="/offutt">Offutt</a>
+          <a href="/rot">RoT</a>
+          <a href="/install">Install</a>
+          <a href="/build">Build</a>
+          <a href="/faq">FAQ</a>
         </nav>
         <button type="button" class="btn-icon" id="theme-toggle">Dark theme</button>
         <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="primary-nav" aria-expanded="false">Menu</button>
@@ -318,13 +327,13 @@ kernel.perf_event_paranoid = 3</code></pre>
       <div>
         <strong>Documentation</strong>
         <ul class="footer-links">
-          <li><a href="index.html">Overview</a></li>
-          <li><a href="features.html">Security Features</a></li>
-          <li><a href="offutt.html">Offutt Update Server</a></li>
-          <li><a href="rot.html">Titanium RoT</a></li>
-          <li><a href="install.html">Installation &amp; Verification</a></li>
-          <li><a href="build.html">Building from Source</a></li>
-          <li><a href="faq.html">FAQ &amp; Threat Model</a></li>
+          <li><a href="/">Overview</a></li>
+          <li><a href="/features">Security Features</a></li>
+          <li><a href="/offutt">Offutt Update Server</a></li>
+          <li><a href="/rot">Titanium RoT</a></li>
+          <li><a href="/install">Installation &amp; Verification</a></li>
+          <li><a href="/build">Building from Source</a></li>
+          <li><a href="/faq">FAQ &amp; Threat Model</a></li>
         </ul>
       </div>
       <div>
@@ -333,7 +342,7 @@ kernel.perf_event_paranoid = 3</code></pre>
           <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
           <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
-          <li><a href=".well-known/security.txt">security.txt</a></li>
+          <li><a href="/.well-known/security.txt">security.txt</a></li>
         </ul>
       </div>
     </div>

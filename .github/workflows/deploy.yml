@@ -23,14 +23,9 @@ jobs:
       deployments: write
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
 
       - name: Verify Static Site
         run: python3 scripts/verify-site.py
@@ -44,8 +39,9 @@ jobs:
           if [ -n "${CF_TOKEN}" ] && [ -n "${CF_ACCOUNT}" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID not configured; skipping deploy."
+            # Fail loudly: a green run with no deploy hides a broken production pipeline.
+            echo "::error::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not configured; nothing was deployed."
+            exit 1
           fi
 
       - name: Stage Static Assets (Explicit Allowlist)
@@ -58,6 +54,7 @@ jobs:
           mkdir -p "${STAGE_DIR}/.well-known" "${STAGE_DIR}/assets"
           cp -a \
             index.html \
+            404.html \
             features.html \
             offutt.html \
             rot.html \
@@ -76,11 +73,13 @@ jobs:
           test ! -e "${STAGE_DIR}/LICENSE"
           test ! -e "${STAGE_DIR}/.github"
           test -f "${STAGE_DIR}/_headers"
+          test -f "${STAGE_DIR}/404.html"
+          test -f "${STAGE_DIR}/assets/img/og-card.png"
           test -f "${STAGE_DIR}/.well-known/security.txt"
 
       - name: Deploy to Cloudflare Pages
         if: steps.cf-secrets.outputs.ready == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

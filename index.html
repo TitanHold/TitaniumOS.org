@@ -10,29 +10,38 @@
   <meta property="og:title" content="TitaniumOS — Security-Hardened, De-Googled ChromiumOS for amd64-generic">
   <meta property="og:description" content="TitaniumOS is a security-hardened, de-Googled fork of ChromiumOS for amd64-generic x86_64 hardware, featuring verified boot, kernel &amp; browser hardening, and Offutt signed updates.">
   <meta property="og:url" content="https://titaniumos.org/">
-  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
-  <link rel="stylesheet" href="assets/css/titanium.css">
-  <script src="assets/js/site.js" defer></script>
+  <meta property="og:image" content="https://titaniumos.org/assets/img/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TitaniumOS: security-hardened, de-Googled ChromiumOS">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TitaniumOS — Security-Hardened, De-Googled ChromiumOS for amd64-generic">
+  <meta name="twitter:description" content="TitaniumOS is a security-hardened, de-Googled fork of ChromiumOS for amd64-generic x86_64 hardware, featuring verified boot, kernel &amp; browser hardening, and Offutt signed updates.">
+  <meta name="twitter:image" content="https://titaniumos.org/assets/img/og-card.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <script src="/assets/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/assets/css/titanium.css">
+  <script src="/assets/js/site.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="index.html">
-        <img class="brand-mark" src="assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
+      <a class="brand" href="/">
+        <img class="brand-mark" src="/assets/img/titanium-mark.svg" alt="TitaniumOS logo" width="30" height="30">
         <span>TitaniumOS</span>
       </a>
 
       <div class="header-controls">
         <nav class="site-nav" id="primary-nav" aria-label="Primary navigation">
-          <a href="index.html" aria-current="page">Overview</a>
-          <a href="features.html">Features</a>
-          <a href="offutt.html">Offutt</a>
-          <a href="rot.html">RoT</a>
-          <a href="install.html">Install</a>
-          <a href="build.html">Build</a>
-          <a href="faq.html">FAQ</a>
+          <a href="/" aria-current="page">Overview</a>
+          <a href="/features">Features</a>
+          <a href="/offutt">Offutt</a>
+          <a href="/rot">RoT</a>
+          <a href="/install">Install</a>
+          <a href="/build">Build</a>
+          <a href="/faq">FAQ</a>
         </nav>
         <button type="button" class="btn-icon" id="theme-toggle">Dark theme</button>
         <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="primary-nav" aria-expanded="false">Menu</button>
@@ -52,8 +61,8 @@
         </p>
 
         <div class="hero-actions">
-          <a class="btn btn-primary" href="install.html">Install &amp; Verify</a>
-          <a class="btn btn-secondary" href="offutt.html">Explore Offutt Server</a>
+          <a class="btn btn-primary" href="/install">Install &amp; Verify</a>
+          <a class="btn btn-secondary" href="/offutt">Explore Offutt Server</a>
           <a class="btn btn-secondary" href="https://github.com/adpaolucci/TitaniumOS">Source on GitHub</a>
         </div>
 
@@ -117,7 +126,7 @@
                 <h3>Overlay Components</h3>
                 <p><code>chromeos-base/titaniumos-offutt-config</code></p>
                 <p><code>patches/chromiumos/0001</code>&ndash;<code>0011</code> (<code>SERIES</code>)</p>
-                <p><a href="features.html#pillar-degoogling">Read full technical breakdown</a></p>
+                <p><a href="/features#pillar-degoogling">Read full technical breakdown</a></p>
               </div>
             </div>
           </div>
@@ -142,7 +151,7 @@
                 <p><code>kernel/configs/titaniumos-amd64-hardening.config</code> &amp; <code>hardware.config</code></p>
                 <p><code>files/99-titaniumos-kspp.conf</code> &amp; <code>usbguard-rules.conf</code></p>
                 <p><code>sys-libs/hardened_malloc/hardened_malloc-13-r3.ebuild</code></p>
-                <p><a href="features.html#pillar-kernel">Inspect sysctls &amp; Kconfig</a></p>
+                <p><a href="/features#pillar-kernel">Inspect sysctls &amp; Kconfig</a></p>
               </div>
             </div>
           </div>
@@ -167,7 +176,7 @@
                 <p><code>gn/chromium-titanium.args</code></p>
                 <p><code>files/titaniumos-hardening.json</code></p>
                 <p><code>files/chrome_dev.conf</code></p>
-                <p><a href="features.html#pillar-browser">Review all browser policies</a></p>
+                <p><a href="/features#pillar-browser">Review all browser policies</a></p>
               </div>
             </div>
           </div>
@@ -192,7 +201,7 @@
                 <p><code>files/titaniumos-firewall.nft</code> &amp; <code>vm-hardening.json</code></p>
                 <p><code>files/crosvm-seccomp-strict.policy</code></p>
                 <p><code>overlay-amd64-titanium/profiles/appliance/</code></p>
-                <p><a href="features.html#exclusions">Examine dropped subsystems &amp; profiles</a></p>
+                <p><a href="/features#exclusions">Examine dropped subsystems &amp; profiles</a></p>
               </div>
             </div>
           </div>
@@ -210,7 +219,7 @@
         </div>
 
         <figure class="diagram-figure">
-          <img src="assets/img/boot-chain.svg" alt="Schematic diagram showing TitaniumOS five-stage Verified Boot chain from UEFI Secure Boot through Linux 6.6 hardened kernel, dm-verity rootfs, local TPM2 cryptohome, to sandboxed workloads" width="960" height="360">
+          <img src="/assets/img/boot-chain.svg" alt="Schematic diagram showing TitaniumOS five-stage Verified Boot chain from UEFI Secure Boot through Linux 6.6 hardened kernel, dm-verity rootfs, local TPM2 cryptohome, to sandboxed workloads" width="960" height="360">
           <figcaption>
             Stage-by-stage cryptographic verification chain generated for <code>amd64-titanium</code> builds. Disabling
             <code>dm-verity</code> is explicitly refused by <code>scripts/build-image.sh</code>.
@@ -307,7 +316,7 @@
               anti-freeze expiration checks, and privacy-preserving aggregate metrics.
             </p>
             <p>
-              <a class="btn btn-primary" href="offutt.html">Read Offutt Protocol &amp; CLI Docs</a>
+              <a class="btn btn-primary" href="/offutt">Read Offutt Protocol &amp; CLI Docs</a>
             </p>
           </div>
           <div class="card">
@@ -318,7 +327,7 @@
               <li><a href="https://github.com/adpaolucci/Offutt">adpaolucci/Offutt</a> — Rust Omaha v3 update server (<code>offutt-server</code>) &amp; signing CLI (<code>offutt-ctl</code>).</li>
               <li><a href="https://github.com/adpaolucci/TitaniumOS.org">adpaolucci/TitaniumOS.org</a> — Zero-third-party static website &amp; strict CSP documentation hub.</li>
             </ul>
-            <p><a href="build.html">Follow the reproducible build guide &rarr;</a></p>
+            <p><a href="/build">Follow the reproducible build guide &rarr;</a></p>
           </div>
         </div>
       </div>
@@ -338,7 +347,7 @@
               <code>RST#</code> prior to x86 execution, with an isolated Ethernet out-of-band telemetry plane.
             </p>
             <div class="hero-actions">
-              <a class="btn btn-primary" href="rot.html">Explore Titanium RoT Spec</a>
+              <a class="btn btn-primary" href="/rot">Explore Titanium RoT Spec</a>
               <a class="btn btn-secondary" href="https://github.com/adpaolucci/TitaniumOS/wiki/Titanium-RoT">Wiki Design Docs</a>
             </div>
           </div>
@@ -350,7 +359,7 @@
               <li><strong>Composite USB Host Gadget:</strong> Exposes driverless <code>USB CCID</code> (PKCS#11) + <code>WinUSB</code> watchdog RPC without exposing raw TPM locality.</li>
               <li><strong>Target Environments:</strong> Generic x86 TitaniumOS workstations, long-lifecycle clinical imaging PCs, and OT/ICS terminals.</li>
             </ul>
-            <p><a href="rot.html#roadmap">View BoM, pinouts, and 3-phase roadmap &rarr;</a></p>
+            <p><a href="/rot#roadmap">View BoM, pinouts, and 3-phase roadmap &rarr;</a></p>
           </div>
         </div>
       </div>
@@ -369,13 +378,13 @@
       <div>
         <strong>Documentation</strong>
         <ul class="footer-links">
-          <li><a href="index.html">Overview</a></li>
-          <li><a href="features.html">Security Features</a></li>
-          <li><a href="offutt.html">Offutt Update Server</a></li>
-          <li><a href="rot.html">Titanium RoT</a></li>
-          <li><a href="install.html">Installation &amp; Verification</a></li>
-          <li><a href="build.html">Building from Source</a></li>
-          <li><a href="faq.html">FAQ &amp; Threat Model</a></li>
+          <li><a href="/">Overview</a></li>
+          <li><a href="/features">Security Features</a></li>
+          <li><a href="/offutt">Offutt Update Server</a></li>
+          <li><a href="/rot">Titanium RoT</a></li>
+          <li><a href="/install">Installation &amp; Verification</a></li>
+          <li><a href="/build">Building from Source</a></li>
+          <li><a href="/faq">FAQ &amp; Threat Model</a></li>
         </ul>
       </div>
       <div>
@@ -384,7 +393,7 @@
           <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
           <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
-          <li><a href=".well-known/security.txt">security.txt</a></li>
+          <li><a href="/.well-known/security.txt">security.txt</a></li>
         </ul>
       </div>
     </div>

@@ -21,6 +21,37 @@ EXPECTED_PAGES = (
     "faq.html",
 )
 
+# Cloudflare Pages serves /<page>.html at the extensionless URL /<page> (and 308-redirects the
+# .html form), so canonicals, og:url, the sitemap and internal links all use extensionless URLs.
+SITE_ORIGIN = "https://titaniumos.org"
+NOT_FOUND_PAGE = "404.html"
+OG_IMAGE_PATH = "assets/img/og-card.png"
+
+
+def page_url(page: str) -> str:
+    """index.html -> '/', faq.html -> '/faq'."""
+    return "/" if page == "index.html" else "/" + page[: -len(".html")]
+
+
+EXPECTED_URLS = tuple(page_url(p) for p in EXPECTED_PAGES)
+
+
+def resolve_internal_path(path: str) -> Path | None:
+    """Map a root-relative URL path to the file Cloudflare Pages would serve, or None."""
+    if not path.startswith("/"):
+        return None
+    if path == "/":
+        return SITE_ROOT / "index.html"
+    rel = path.lstrip("/")
+    direct = SITE_ROOT / rel
+    if direct.is_file():
+        return direct
+    if not rel.endswith("/") and "." not in Path(rel).name:
+        html = SITE_ROOT / f"{rel}.html"
+        if html.is_file():
+            return html
+    return None
+
 VOID_TAGS = frozenset(
     {
         "area",
@@ -285,9 +316,12 @@ def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
 
     audits: dict[Path, PageAuditor] = {}
     page_canonicals: dict[str, str] = {}
+    if NOT_FOUND_PAGE not in found_names:
+        errors.append(f"Missing {NOT_FOUND_PAGE}: without it Cloudflare Pages serves index.html with HTTP 200 for unknown paths")
     for html_path in html_files:
         raw_bytes = html_path.read_bytes()
         rel = html_path.name
+        is_404 = rel == NOT_FOUND_PAGE
         if raw_bytes.startswith(b"\xef\xbb\xbf"):
             errors.append(f"{rel}: UTF-8 BOM is prohibited")
         text = raw_bytes.decode("utf-8")
@@ -311,7 +345,12 @@ def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
             errors.append(f"{rel}: missing or empty <meta name='description'>")
 
         canonical = ""
-        if len(auditor.canonical_urls) == 0:
+        if is_404:
+            if "noindex" not in text:
+                errors.append(f"{rel}: 404 page must carry <meta name='robots' content='noindex'>")
+            if auditor.canonical_urls:
+                errors.append(f"{rel}: 404 page must not declare a canonical URL")
+        elif len(auditor.canonical_urls) == 0:
             errors.append(f"{rel}: missing <link rel='canonical'>")
         elif len(auditor.canonical_urls) > 1:
             errors.append(f"{rel}: multiple <link rel='canonical'> elements found")
@@ -321,27 +360,44 @@ def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
                 errors.append(f"{rel}: empty <link rel='canonical'> href")
             else:
                 page_canonicals[rel] = canonical
+                expected_canonical = SITE_ORIGIN + page_url(rel)
+                if canonical != expected_canonical:
+                    errors.append(f"{rel}: canonical {canonical!r} should be the extensionless URL {expected_canonical!r}")
 
         for dup_og in auditor.duplicate_og_props:
             errors.append(f"{rel}: duplicate Open Graph meta property '{dup_og}'")
 
-        if auditor.og_meta.get("og:type") != "website":
+        if is_404:
+            pass
+        elif auditor.og_meta.get("og:type") != "website":
             errors.append(f"{rel}: missing or invalid <meta property='og:type' content='website'>")
         og_title = auditor.og_meta.get("og:title", "")
-        if not og_title:
+        if is_404:
+            pass
+        elif not og_title:
             errors.append(f"{rel}: missing or empty <meta property='og:title'>")
         elif title and og_title != title:
             errors.append(f"{rel}: og:title {og_title!r} does not match <title> {title!r}")
         og_desc = auditor.og_meta.get("og:description", "")
-        if not og_desc:
+        if is_404:
+            pass
+        elif not og_desc:
             errors.append(f"{rel}: missing or empty <meta property='og:description'>")
         elif auditor.meta_description and og_desc != auditor.meta_description:
             errors.append(f"{rel}: og:description does not match <meta name='description'>")
         og_url = auditor.og_meta.get("og:url", "")
-        if not og_url:
+        if is_404:
+            pass
+        elif not og_url:
             errors.append(f"{rel}: missing or empty <meta property='og:url'>")
         elif canonical and og_url != canonical:
             errors.append(f"{rel}: og:url {og_url!r} does not match canonical {canonical!r}")
+        if not is_404:
+            og_image = auditor.og_meta.get("og:image", "")
+            if og_image != f"{SITE_ORIGIN}/{OG_IMAGE_PATH}":
+                errors.append(f"{rel}: og:image should be {SITE_ORIGIN}/{OG_IMAGE_PATH}, got {og_image!r}")
+            if 'name="twitter:card" content="summary_large_image"' not in text:
+                errors.append(f"{rel}: missing <meta name='twitter:card' content='summary_large_image'>")
 
         if auditor.h1_count != 1:
             errors.append(f"{rel}: expected exactly 1 <h1>, found {auditor.h1_count}")
@@ -367,18 +423,19 @@ def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
                 )
 
         nav_hrefs = [href for href, _ in auditor.nav_links]
-        if nav_hrefs != list(EXPECTED_PAGES):
+        if nav_hrefs != list(EXPECTED_URLS):
             errors.append(
-                f"{rel}: primary nav links {nav_hrefs} do not match expected {list(EXPECTED_PAGES)}"
+                f"{rel}: primary nav links {nav_hrefs} do not match expected {list(EXPECTED_URLS)}"
             )
         active_nav = [href for href, cur in auditor.nav_links if cur == "page"]
-        if active_nav != [rel]:
+        expected_active = [] if is_404 else [page_url(rel)]
+        if active_nav != expected_active:
             errors.append(
-                f"{rel}: expected aria-current='page' on '{rel}', got {active_nav}"
+                f"{rel}: expected aria-current='page' on {expected_active}, got {active_nav}"
             )
 
         footer_set = set(auditor.footer_links)
-        for req_footer in (*EXPECTED_PAGES, ".well-known/security.txt"):
+        for req_footer in (*EXPECTED_URLS, "/.well-known/security.txt"):
             if req_footer not in footer_set:
                 errors.append(f"{rel}: footer missing standardized link '{req_footer}'")
 
@@ -386,13 +443,21 @@ def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
         rel = html_path.name
         for tag, ref in auditor.internal_refs:
             target_part, _, fragment = ref.partition("#")
+            target_part = target_part.partition("?")[0]
             if target_part == "":
                 target_file = html_path
             else:
-                target_file = (SITE_ROOT / target_part).resolve()
-                if not target_file.exists():
+                if not target_part.startswith("/"):
+                    # Relative refs break under deeper URLs (and Pages' fallback), so require root-relative.
+                    errors.append(f"{rel}: {tag} target '{ref}' must be root-relative (start with '/')")
+                    continue
+                if target_part.endswith(".html"):
+                    errors.append(f"{rel}: {tag} target '{ref}' should use the extensionless URL")
+                resolved = resolve_internal_path(target_part)
+                if resolved is None:
                     errors.append(f"{rel}: broken {tag} target '{ref}'")
                     continue
+                target_file = resolved.resolve()
 
             if fragment and target_file in audits:
                 if fragment not in audits[target_file].ids:
@@ -514,7 +579,8 @@ def audit_sitemap(
             errors.append(f"sitemap.xml: unexpected <loc> URL '{loc}' (expected '{prefix}...')")
             continue
         slug = loc[len(prefix) :]
-        page = "index.html" if slug == "" else slug
+        resolved = resolve_internal_path("/" + slug)
+        page = resolved.name if resolved is not None and resolved.suffix == ".html" else slug
         sitemap_pages.append(page)
         sitemap_urls[page] = loc
 
@@ -522,7 +588,9 @@ def audit_sitemap(
         errors.append("sitemap.xml: duplicate <loc> entries detected")
 
     sitemap_set = set(sitemap_pages)
-    for missing in sorted(found_html_names - sitemap_set):
+    if NOT_FOUND_PAGE in sitemap_set:
+        errors.append(f"sitemap.xml: must not list {NOT_FOUND_PAGE}")
+    for missing in sorted(found_html_names - sitemap_set - {NOT_FOUND_PAGE}):
         errors.append(f"sitemap.xml: missing HTML page '{missing}'")
     for extra in sorted(sitemap_set - found_html_names):
         errors.append(f"sitemap.xml: lists non-existent HTML page '{extra}'")
@@ -635,7 +703,7 @@ def audit_headers_and_metadata(errors: list[str]) -> None:
                         f"_headers /assets/* Cache-Control must not use 'immutable' with unhashed HTML asset refs ({sample})"
                     )
 
-    for req_file in ("CNAME", "robots.txt", "sitemap.xml", ".well-known/security.txt", "LICENSE"):
+    for req_file in ("CNAME", "robots.txt", "sitemap.xml", ".well-known/security.txt", "LICENSE", OG_IMAGE_PATH):
         if not (SITE_ROOT / req_file).is_file():
             errors.append(f"Missing required metadata file: {req_file}")
 
