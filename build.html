@@ -107,7 +107,7 @@
           <pre><code>mkdir -p chromiumos &amp;&amp; cd chromiumos
 repo init -u https://chromium.googlesource.com/chromiumos/manifest -b stable
 mkdir -p .repo/local_manifests
-curl -fsSL https://raw.githubusercontent.com/adpaolucci/TitaniumOS/main/manifests/local_manifest.xml \
+curl -fsSL https://raw.githubusercontent.com/TitanHold/TitaniumOS/main/manifests/local_manifest.xml \
   -o .repo/local_manifests/titaniumos.xml
 repo sync -c --no-tags -j"$(nproc)"
 # Fallback if older git-repo rejects SHA-256 objectformat:
@@ -236,7 +236,7 @@ python3 src/overlays/overlay-amd64-titanium-repo/scripts/gcp/verify-kvm.py \
 
         <p>
           Read the full guide and triage SLA matrix in
-          <a href="https://github.com/adpaolucci/TitaniumOS/blob/main/docs/UPDATES_AND_PATCHING.md">docs/UPDATES_AND_PATCHING.md</a>.
+          <a href="https://github.com/TitanHold/TitaniumOS/blob/main/docs/UPDATES_AND_PATCHING.md">docs/UPDATES_AND_PATCHING.md</a>.
         </p>
       </div>
     </section>
@@ -266,8 +266,8 @@ python3 src/overlays/overlay-amd64-titanium-repo/scripts/gcp/verify-kvm.py \
       <div>
         <strong>Source Repositories</strong>
         <ul class="footer-links">
-          <li><a href="https://github.com/adpaolucci/TitaniumOS">TitaniumOS OS Overlay</a></li>
-          <li><a href="https://github.com/adpaolucci/Offutt">Offutt Update Server</a></li>
+          <li><a href="https://github.com/TitanHold/TitaniumOS">TitaniumOS OS Overlay</a></li>
+          <li><a href="https://github.com/TitanHold/Offutt">Offutt Update Server</a></li>
           <li><a href="https://github.com/adpaolucci/TitaniumOS.org">TitaniumOS.org Website</a></li>
           <li><a href="/.well-known/security.txt">security.txt</a></li>
         </ul>

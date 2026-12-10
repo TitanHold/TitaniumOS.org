@@ -1,6 +1,6 @@
 Contact: mailto:security@titaniumos.org
-Contact: https://github.com/adpaolucci/TitaniumOS/security/advisories/new
+Contact: https://github.com/TitanHold/TitaniumOS/security/advisories/new
 Expires: 2027-12-31T23:59:59Z
 Preferred-Languages: en
 Canonical: https://titaniumos.org/.well-known/security.txt
-Policy: https://github.com/adpaolucci/TitaniumOS/blob/main/SECURITY.md
+Policy: https://github.com/TitanHold/TitaniumOS/blob/main/SECURITY.md
