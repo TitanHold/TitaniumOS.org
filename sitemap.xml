@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://titaniumos.org/</loc></url>
-  <url><loc>https://titaniumos.org/features.html</loc></url>
-  <url><loc>https://titaniumos.org/offutt.html</loc></url>
-  <url><loc>https://titaniumos.org/rot.html</loc></url>
-  <url><loc>https://titaniumos.org/install.html</loc></url>
-  <url><loc>https://titaniumos.org/build.html</loc></url>
-  <url><loc>https://titaniumos.org/faq.html</loc></url>
+  <url><loc>https://titaniumos.org/features</loc></url>
+  <url><loc>https://titaniumos.org/offutt</loc></url>
+  <url><loc>https://titaniumos.org/rot</loc></url>
+  <url><loc>https://titaniumos.org/install</loc></url>
+  <url><loc>https://titaniumos.org/build</loc></url>
+  <url><loc>https://titaniumos.org/faq</loc></url>
 </urlset>

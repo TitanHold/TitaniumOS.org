@@ -38,11 +38,15 @@
     }
     const current = effectiveTheme();
     const next = current === "dark" ? "light" : "dark";
-    themeBtn.textContent = current === "dark" ? "Light theme" : "Dark theme";
-    themeBtn.setAttribute("aria-label", "Switch to " + next + " theme");
-    themeBtn.setAttribute("aria-pressed", String(current === "dark"));
+    // The visible text names the action, so it is the accessible name too. No aria-pressed:
+    // a button whose label changes with state must not also report a pressed state.
+    themeBtn.textContent = next === "dark" ? "Dark theme" : "Light theme";
+    themeBtn.setAttribute("title", "Switch to " + next + " theme");
+    themeBtn.removeAttribute("aria-label");
+    themeBtn.removeAttribute("aria-pressed");
   }
 
+  // theme-init.js already applied the saved theme before first paint; this is a fallback.
   const savedTheme = getStoredTheme();
   if (savedTheme === "dark" || savedTheme === "light") {
     root.setAttribute("data-theme", savedTheme);
@@ -66,6 +70,14 @@
     navToggle.addEventListener("click", function () {
       const isOpen = primaryNav.classList.toggle("is-open");
       navToggle.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    // Close the mobile drawer once a link in it is chosen.
+    primaryNav.addEventListener("click", function (event) {
+      if (event.target.closest("a") && primaryNav.classList.contains("is-open")) {
+        primaryNav.classList.remove("is-open");
+        navToggle.setAttribute("aria-expanded", "false");
+      }
     });
 
     document.addEventListener("keydown", function (event) {
