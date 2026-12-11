@@ -312,8 +312,10 @@
             <p>
               Written in pure Rust using Axum and Tokio, <strong>Offutt</strong> implements ChromiumOS's Omaha v3 endpoint
               at <code>https://offutt.ca/service/update2</code> backed by offline hybrid <strong>Ed25519 + FIPS 204
-              ML-DSA-87</strong> signed catalogs, streaming <strong>SHA-512</strong> &amp; RSA-4096 payload signatures,
-              anti-freeze expiration checks, and privacy-preserving aggregate metrics.
+              ML-DSA-87</strong> signed catalogs and v2 payload signatures (where ML-DSA-87 signs both the SHA-256 and
+              <strong>SHA-512</strong> payload digests while <code>update_engine</code> verifies streamed payload bytes with
+              SHA-256 <code>hash_sha256</code> and RSA-4096 <code>MetadataSignatureRsa</code>), anti-freeze expiration checks,
+              and privacy-preserving aggregate metrics.
             </p>
             <p>
               <a class="btn btn-primary" href="/offutt">Read Offutt Protocol &amp; CLI Docs</a>
@@ -323,9 +325,9 @@
             <span class="meta-tag">Reproducible &amp; Open Source</span>
             <h2>Three Interlocking Repositories</h2>
             <ul class="clean-list">
-              <li><a href="https://github.com/TitanHold/TitaniumOS">adpaolucci/TitaniumOS</a> — Board overlay, Kconfig, GN flags, patches, signing &amp; build scripts.</li>
-              <li><a href="https://github.com/TitanHold/Offutt">adpaolucci/Offutt</a> — Rust Omaha v3 update server (<code>offutt-server</code>) &amp; signing CLI (<code>offutt-ctl</code>).</li>
-              <li><a href="https://github.com/TitanHold/TitaniumOS.org">adpaolucci/TitaniumOS.org</a> — Zero-third-party static website &amp; strict CSP documentation hub.</li>
+              <li><a href="https://github.com/TitanHold/TitaniumOS">TitanHold/TitaniumOS</a> — Board overlay, Kconfig, GN flags, patches, signing &amp; build scripts.</li>
+              <li><a href="https://github.com/TitanHold/Offutt">TitanHold/Offutt</a> — Rust Omaha v3 update server (<code>offutt-server</code>) &amp; signing CLI (<code>offutt-ctl</code>).</li>
+              <li><a href="https://github.com/TitanHold/TitaniumOS.org">TitanHold/TitaniumOS.org</a> — Zero-third-party static website &amp; strict CSP documentation hub.</li>
             </ul>
             <p><a href="/build">Follow the reproducible build guide &rarr;</a></p>
           </div>
@@ -352,7 +354,7 @@
             </div>
           </div>
           <div class="card">
-            <span class="meta-tag meta-tag-neutral">Planned Repo · adpaolucci/titanium-rot</span>
+            <span class="meta-tag meta-tag-neutral">Planned Repo · TitanHold/titanium-rot</span>
             <h3>Non-Invasive Retrofit &amp; Three-Phase Roadmap</h3>
             <ul class="clean-list">
               <li><strong>Zero-Soldering Physical Tap:</strong> <code>TS3A27518E</code> SPI mux + <code>SN74AVC4T774</code> 1.8V/3.3V isolator + <code>BSS138</code> open-drain reset gate.</li>

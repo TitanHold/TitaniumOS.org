@@ -52,7 +52,7 @@
   <main id="main-content">
     <section class="page-header">
       <div class="container">
-        <p class="eyebrow">Update Infrastructure · adpaolucci/Offutt</p>
+        <p class="eyebrow">Update Infrastructure · TitanHold/Offutt</p>
         <h1>Offutt Cryptographic Update Server</h1>
         <p class="lead">
           Written in pure Rust using Axum and Tokio, <strong>Offutt</strong> replaces Google's Omaha infrastructure with an
@@ -104,11 +104,13 @@
           </div>
           <div class="card">
             <span class="meta-tag">Device Verification</span>
-            <h3>RSA-4096 + SHA-512 + Rollback</h3>
+            <h3>RSA-4096 + Hybrid v2 + Rollback</h3>
             <p>
-              Payloads carry PKCS#1 v1.5 SHA-256 <code>MetadataSignatureRsa</code>, streaming <strong>SHA-512</strong> + SHA-256
-              digests, and pinned <code>offutt-mldsa87.pub</code> / <code>offutt-ed25519.pub</code> keys inside
-              <code>dm-verity</code> <code>/usr/share/update_engine/</code>, plus <code>min_allowed_version</code> floors.
+              <code>update_engine</code> verifies streamed payload bytes with SHA-256 (<code>hash_sha256</code>) and PKCS#1 v1.5
+              RSA-4096 <code>MetadataSignatureRsa</code>, while verifying Offutt&rsquo;s hybrid Ed25519 + ML-DSA-87 v2 payload
+              signatures (where ML-DSA-87 signs both the SHA-256 and <strong>SHA-512</strong> payload digests) against pinned
+              <code>offutt-mldsa87.pub</code> / <code>offutt-ed25519.pub</code> keys inside <code>dm-verity</code>
+              <code>/usr/share/update_engine/</code> plus anti-rollback floors.
             </p>
           </div>
           <div class="card">
