@@ -1,5 +1,8 @@
 # TitaniumOS.org
 
+> [!WARNING]
+> **Status: Alpha — Active Development, Not Ready for Public Use.** `TitaniumOS.org` is in an early Alpha stage and under active development; APIs, interfaces, and formats may change without notice and it is not yet ready for production or public use. Beta builds are planned for Q1 2027.
+
 Static website and technical documentation hub for **[TitaniumOS](https://github.com/TitanHold/TitaniumOS)**, **[Offutt](https://github.com/TitanHold/Offutt)**, and the planned **Titanium RoT** hardware companion (`adpaolucci/titanium-rot`).
 
 ## Privacy & Security Architecture
