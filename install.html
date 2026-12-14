@@ -201,7 +201,7 @@ sync</code></pre>
         <div class="section-head">
           <h2>Hyper-V Generation 2 (VHDX) Deployment</h2>
           <p class="section-sub">
-            For Windows 11 Hyper-V workstations, <code>vm/Setup-TitaniumOS-HyperV.ps1</code> validates and boots
+            For Windows 11 Hyper-V workstations, <code>scripts/hyperv/Setup-TitaniumOS-HyperV.ps1</code> validates and boots
             <code>.vhdx</code> or streaming <code>.vhdx.zst</code> images with vTPM 2.0, COM1 serial capture, and
             owner UEFI <code>.auth</code> payload checks.
           </p>
@@ -213,7 +213,7 @@ sync</code></pre>
             <button type="button" class="copy-btn" data-label="Copy">Copy</button>
           </div>
           <pre><code>Get-FileHash .\titaniumos-2026.12.08.1-amd64-titanium.vhdx.zst -Algorithm SHA512
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\vm\Setup-TitaniumOS-HyperV.ps1 `
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\hyperv\Setup-TitaniumOS-HyperV.ps1 `
   -VhdxZstPath .\vm\titaniumos-2026.12.08.1-amd64-titanium.vhdx.zst `
   -EnableTpm `
   -UefiPkAuthPath .\keys\uefi\PK.auth `

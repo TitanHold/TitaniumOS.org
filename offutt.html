@@ -106,9 +106,10 @@
             <span class="meta-tag">Device Verification</span>
             <h3>RSA-4096 + Hybrid v2 + Rollback</h3>
             <p>
-              <code>update_engine</code> verifies streamed payload bytes with SHA-256 (<code>hash_sha256</code>) and PKCS#1 v1.5
-              RSA-4096 <code>MetadataSignatureRsa</code>, while verifying Offutt&rsquo;s hybrid Ed25519 + ML-DSA-87 v2 payload
-              signatures (where ML-DSA-87 signs both the SHA-256 and <strong>SHA-512</strong> payload digests) against pinned
+              <code>update_engine</code> verifies streamed payload bytes with SHA-256 (<code>hash_sha256</code>) and
+              <strong>SHA-512</strong> (<code>OffuttSha512</code>) plus PKCS#1 v1.5 RSA-4096 <code>MetadataSignatureRsa</code>,
+              while verifying Offutt&rsquo;s hybrid Ed25519 + ML-DSA-87 v2 payload signatures (binding app ID, board,
+              channel, version, SHA-256, and SHA-512) against pinned
               <code>offutt-mldsa87.pub</code> / <code>offutt-ed25519.pub</code> keys inside <code>dm-verity</code>
               <code>/usr/share/update_engine/</code> plus anti-rollback floors.
             </p>
@@ -204,15 +205,17 @@
           <div class="tab-panel" role="tabpanel" id="panel-catalog" aria-labelledby="tab-catalog" hidden>
             <div class="code-block">
               <div class="code-header">
-                <span>GET /api/v1/catalog.json (SignedCatalogEnvelope v2)</span>
+                <span>GET /api/v1/catalog.json (SignedCatalogEnvelope v3)</span>
                 <button type="button" class="copy-btn" data-label="Copy">Copy</button>
               </div>
               <pre><code>{
-  "catalog_json": "{\"schema_version\":2,\"epoch\":12,\"app_id\":\"{717A4105-A3D6-46E2-9E41-717A41050001}\",\"board\":\"amd64-titanium\",...}",
+  "catalog_json": "{\"schema_version\":3,\"epoch\":12,\"app_id\":\"{717A4105-A3D6-46E2-9E41-717A41050001}\",\"board\":\"amd64-titanium\",...}",
   "signature_ed25519": "Base64(Ed25519(catalog_json))",
   "key_id": "a1b2c3d4e5f60718",
   "signature_ml_dsa_87": "Base64(ML-DSA-87(catalog_json))",
-  "pqc_key_id": "c3d4e5f60718a1b2"
+  "pqc_key_id": "c3d4e5f60718a1b2",
+  "freshness_signature_ed25519": "Base64(Ed25519(freshness_v1))",
+  "freshness_signature_ml_dsa_87": "Base64(ML-DSA-87(freshness_v1))"
 }</code></pre>
             </div>
           </div>
