@@ -187,7 +187,7 @@
                 TitaniumOS and Offutt pair transport, update-signing, and symmetric protections against both passive
                 &ldquo;Harvest Now, Decrypt Later&rdquo; capture and future quantum signature forgery: (1) managed browser
                 policy enforces <code>PostQuantumKeyAgreementEnabled</code> (hybrid TLS 1.3 <code>X25519MLKEM768</code>),
-                <code>SSLVersionMin: &quot;tls1.2&quot;</code>, and <code>EncryptedClientHello</code>; (2) Offutt schema v2 signs
+                <code>SSLVersionMin: &quot;tls1.2&quot;</code>, and <code>EncryptedClientHello</code>; (2) Offutt schema v3 signs
                 every catalog and release with mandatory dual <strong>Ed25519 + NIST FIPS 204 ML-DSA-87</strong> signatures
                 (where ML-DSA-87 signs both the SHA-256 and <strong>SHA-512</strong> payload digests, and
                 <code>update_engine</code> checks the streamed bytes against both, plus <code>MetadataSignatureRsa</code>);
