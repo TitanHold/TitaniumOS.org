@@ -97,7 +97,7 @@
             <span class="meta-tag">Hybrid Catalog Authority</span>
             <h3>Ed25519 + ML-DSA-87 &amp; TTL</h3>
             <p>
-              <code>catalog.json</code> is wrapped in a canonical schema v2 <code>SignedCatalogEnvelope</code> signed offline
+              <code>catalog.json</code> is wrapped in a canonical schema v3 <code>SignedCatalogEnvelope</code> signed offline
               with both Ed25519 and NIST FIPS 204 <strong>ML-DSA-87</strong>. <code>offutt-server</code> enforces monotonic
               <code>epoch</code> progression and returns HTTP <code>503</code> if <code>expires_at</code> lapses.
             </p>
@@ -242,7 +242,7 @@
                   </tr>
                   <tr>
                     <th scope="row"><code>GET /api/v1/catalog.json</code></th>
-                    <td>Raw schema v2 <code>SignedCatalogEnvelope</code> for independent mirrors and auditors.</td>
+                    <td>Raw schema v3 <code>SignedCatalogEnvelope</code> for independent mirrors and auditors.</td>
                   </tr>
                   <tr>
                     <th scope="row"><code>GET /payloads/{filename}</code></th>

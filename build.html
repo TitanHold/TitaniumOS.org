@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Building from Source — TitaniumOS</title>
-  <meta name="description" content="Step-by-step reproducible build guide for TitaniumOS (amd64-titanium) using ChromiumOS repo manifests, offline signing keys, and Offutt release publishing.">
+  <meta name="description" content="Step-by-step pinned-manifest build guide for TitaniumOS (amd64-titanium) using ChromiumOS repo manifests, offline signing keys, and Offutt release publishing.">
   <link rel="canonical" href="https://titaniumos.org/build">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Building from Source — TitaniumOS">
-  <meta property="og:description" content="Step-by-step reproducible build guide for TitaniumOS (amd64-titanium) using ChromiumOS repo manifests, offline signing keys, and Offutt release publishing.">
+  <meta property="og:description" content="Step-by-step pinned-manifest build guide for TitaniumOS (amd64-titanium) using ChromiumOS repo manifests, offline signing keys, and Offutt release publishing.">
   <meta property="og:url" content="https://titaniumos.org/build">
   <meta property="og:image" content="https://titaniumos.org/assets/img/og-card.png">
   <meta property="og:image:width" content="1200">
@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="TitaniumOS: security-hardened, de-Googled ChromiumOS">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Building from Source — TitaniumOS">
-  <meta name="twitter:description" content="Step-by-step reproducible build guide for TitaniumOS (amd64-titanium) using ChromiumOS repo manifests, offline signing keys, and Offutt release publishing.">
+  <meta name="twitter:description" content="Step-by-step pinned-manifest build guide for TitaniumOS (amd64-titanium) using ChromiumOS repo manifests, offline signing keys, and Offutt release publishing.">
   <meta name="twitter:image" content="https://titaniumos.org/assets/img/og-card.png">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
   <script src="/assets/js/theme-init.js"></script>
@@ -52,7 +52,7 @@
   <main id="main-content">
     <section class="page-header">
       <div class="container">
-        <p class="eyebrow">Reproducible Build Pipeline · amd64-titanium</p>
+        <p class="eyebrow">Pinned-Manifest Build Pipeline · amd64-titanium</p>
         <h1>Building TitaniumOS from Source</h1>
         <p class="lead">
           TitaniumOS layers cleanly onto an upstream ChromiumOS checkout via <code>manifests/local_manifest.xml</code>,
@@ -147,7 +147,7 @@ repo sync -c --no-tags -j"$(nproc)"
           <code>build-image.sh</code> links <code>overlay-amd64-titanium</code>, selects <code>--profile</code>
           (<code>base</code> for production pure TPM 2.0 <code>-tpm tpm2 -tpm_dynamic</code>, <code>appliance</code> to
           omit KVM/<code>crosvm</code>, or <code>dev-autologin</code> for headless VM/CI testing only), optionally enables
-          <code>--hyperv</code> guest drivers and serial console, applies the <strong>11-patch series</strong> in
+          <code>--hyperv</code> guest drivers and serial console, applies the <strong>12-patch series</strong> in
           <code>patches/chromiumos/SERIES</code> (<code>0001</code>&ndash;<code>0011</code>), embeds only public
           verification keys into <code>/usr/share/update_engine/</code>, signs UEFI <code>bootx64.efi</code>
           (<code>sbsign</code>/<code>sbverify</code>) and <code>vboot</code> <code>KERN-A</code>/<code>KERN-B</code>
@@ -202,11 +202,11 @@ python3 src/overlays/overlay-amd64-titanium-repo/scripts/gcp/verify-kvm.py \
         <div class="grid-3">
           <div class="card">
             <span class="meta-tag">Rebase &amp; Manifests</span>
-            <h3>ChromiumOS Stable + 11-Patch Queue</h3>
+            <h3>ChromiumOS Stable + 12-Patch Queue</h3>
             <p>
               Production builds track upstream ChromiumOS <strong>Stable</strong> (<code>release-R&lt;M&gt;-&lt;P&gt;.B</code>
               / <code>stabilize-*</code> tags), snapshot exact commit hashes with <code>repo manifest -r</code>, and rebase
-              the 11-patch <code>patches/chromiumos/SERIES</code> (<code>0001</code>&ndash;<code>0011</code>) linearly via
+              the 12-patch <code>patches/chromiumos/SERIES</code> (<code>0001</code>&ndash;<code>0012</code>) linearly via
               <code>git rebase --onto</code> + <code>DRY_RUN=true apply-patches.sh</code>.
             </p>
           </div>
