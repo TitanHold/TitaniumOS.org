@@ -1,27 +1,51 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-CA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Building from Source — TitaniumOS</title>
   <meta name="description" content="Step-by-step pinned-manifest build guide for TitaniumOS (amd64-titanium) using ChromiumOS repo manifests, offline signing keys, and Offutt release publishing.">
   <link rel="canonical" href="https://titaniumos.org/build">
+  <meta name="theme-color" content="#0d1015">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TitaniumOS">
   <meta property="og:title" content="Building from Source — TitaniumOS">
   <meta property="og:description" content="Step-by-step pinned-manifest build guide for TitaniumOS (amd64-titanium) using ChromiumOS repo manifests, offline signing keys, and Offutt release publishing.">
   <meta property="og:url" content="https://titaniumos.org/build">
   <meta property="og:image" content="https://titaniumos.org/assets/img/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="TitaniumOS: security-hardened, de-Googled ChromiumOS">
+  <meta property="og:image:alt" content="Building TitaniumOS from Source with Pinned Manifests">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Building from Source — TitaniumOS">
   <meta name="twitter:description" content="Step-by-step pinned-manifest build guide for TitaniumOS (amd64-titanium) using ChromiumOS repo manifests, offline signing keys, and Offutt release publishing.">
   <meta name="twitter:image" content="https://titaniumos.org/assets/img/og-card.png">
+  <meta name="twitter:image:alt" content="Building TitaniumOS from Source with Pinned Manifests">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <script src="/assets/js/theme-init.js"></script>
   <link rel="stylesheet" href="/assets/css/titanium.css">
   <script src="/assets/js/site.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "TitaniumOS", "item": "https://titaniumos.org/" },
+          { "@type": "ListItem", "position": 2, "name": "Building from Source", "item": "https://titaniumos.org/build" }
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "Building from Source — TitaniumOS",
+        "url": "https://titaniumos.org/build",
+        "publisher": { "@type": "Organization", "@id": "https://titanhold.ca/#org", "name": "TitanHold", "url": "https://titanhold.ca/" }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -250,6 +274,11 @@ python3 src/overlays/overlay-amd64-titanium-repo/scripts/gcp/verify-kvm.py \
           Independent open-source security fork of ChromiumOS (<code>amd64-generic</code> &rarr; <code>amd64-titanium</code>).
           Zero third-party scripts, fonts, or telemetry. MIT License &copy; 2026 Andrew D. Paolucci.
         </p>
+        <p>
+          Contact: <a href="mailto:security@titanhold.ca">security@titanhold.ca</a> &middot;
+          <a href="tel:+14373321211">+1 (437) 332-1211</a> via
+          <a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram (TitanHoldCA)</a> or Signal.
+        </p>
       </div>
       <div>
         <strong>Documentation</strong>
@@ -264,11 +293,15 @@ python3 src/overlays/overlay-amd64-titanium-repo/scripts/gcp/verify-kvm.py \
         </ul>
       </div>
       <div>
-        <strong>Source Repositories</strong>
+        <strong>Source &amp; Ecosystem</strong>
         <ul class="footer-links">
+          <li><a href="https://titanhold.ca/">TitanHold Organization</a></li>
+          <li><a href="https://offutt.ca/">Offutt (offutt.ca)</a></li>
+          <li><a href="https://guap.ca/">GUAP Platform</a></li>
           <li><a href="https://github.com/TitanHold/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/TitanHold/Offutt">Offutt Update Server</a></li>
-          <li><a href="https://github.com/TitanHold/TitaniumOS.org">TitaniumOS.org Website</a></li>
+          <li><a href="https://github.com/TitanHold/TitaniumOS/wiki">TitaniumOS Wiki</a></li>
+          <li><a href="/llms.txt">llms.txt</a></li>
           <li><a href="/.well-known/security.txt">security.txt</a></li>
         </ul>
       </div>

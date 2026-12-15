@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -84,6 +85,10 @@ class PageAuditor(HTMLParser):
         self.duplicate_og_props: list[str] = []
         self.in_script = False
         self.inline_script_chars = 0
+        self.in_json_ld = False
+        self.json_ld_buf: list[str] = []
+        self.json_ld_errors: list[str] = []
+        self.json_ld_count = 0
         self.inline_style_attrs = 0
         self.ids: set[str] = set()
         self.duplicate_ids: list[str] = []
@@ -141,11 +146,16 @@ class PageAuditor(HTMLParser):
                 self.og_meta[prop] = content
         elif tag_l == "script":
             src = (attr_map.get("src") or "").strip()
+            stype = (attr_map.get("type") or "").strip().lower()
             if src:
                 if src.startswith(("http://", "https://", "//")):
                     self.external_asset_refs.append(f"<script src={src!r}>")
                 else:
                     self.internal_refs.append(("script", src))
+            elif stype == "application/ld+json" and set(attr_map.keys()) == {"type"}:
+                self.in_json_ld = True
+                self.json_ld_buf = []
+                self.json_ld_count += 1
             else:
                 self.in_script = True
         elif tag_l == "link":
@@ -277,6 +287,16 @@ class PageAuditor(HTMLParser):
         if tag_l == "title":
             self.in_title = False
         elif tag_l == "script":
+            if self.in_json_ld:
+                raw_ld = "".join(self.json_ld_buf).strip()
+                try:
+                    parsed = json.loads(raw_ld)
+                    if not isinstance(parsed, dict) or "@context" not in parsed:
+                        self.json_ld_errors.append(f"line {lineno}: JSON-LD block missing @context object")
+                except json.JSONDecodeError as exc:
+                    self.json_ld_errors.append(f"line {lineno}: invalid JSON-LD: {exc}")
+                self.in_json_ld = False
+                self.json_ld_buf = []
             self.in_script = False
         elif tag_l == "nav":
             self.in_nav = False
@@ -305,6 +325,8 @@ class PageAuditor(HTMLParser):
             self.title_parts.append(data)
         if self.in_script and data.strip():
             self.inline_script_chars += len(data.strip())
+        if self.in_json_ld:
+            self.json_ld_buf.append(data)
 
 
 def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
@@ -403,6 +425,10 @@ def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
             errors.append(f"{rel}: expected exactly 1 <h1>, found {auditor.h1_count}")
         if auditor.inline_script_chars > 0:
             errors.append(f"{rel}: inline <script> content violates strict CSP")
+        for ld_err in auditor.json_ld_errors:
+            errors.append(f"{rel}: {ld_err}")
+        if not is_404 and auditor.json_ld_count == 0:
+            errors.append(f"{rel}: missing <script type='application/ld+json'> structured data")
         if auditor.inline_style_attrs > 0:
             errors.append(f"{rel}: {auditor.inline_style_attrs} inline style= attribute(s) violate strict CSP")
         if auditor.missing_alt_imgs > 0:
@@ -473,8 +499,11 @@ def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
         '\\"schema_version\\":1',
         "four-patch",
         "five-patch",
+        "11-patch",
         "0001-0005",
         "0001\u20130005",
+        "0001-0011",
+        "0001\u20130011",
         "--bits 2048",
         "rsa-bits 2048",
         "hardened_malloc-13-r2",
@@ -645,6 +674,8 @@ def audit_headers_and_metadata(errors: list[str]) -> None:
             "X-Frame-Options: DENY",
             "Referrer-Policy: no-referrer",
             "Cross-Origin-Embedder-Policy: require-corp",
+            "/llms.txt",
+            "/llms-full.txt",
         ]
         for snip in required_snippets:
             if snip not in hdr:
@@ -703,7 +734,17 @@ def audit_headers_and_metadata(errors: list[str]) -> None:
                         f"_headers /assets/* Cache-Control must not use 'immutable' with unhashed HTML asset refs ({sample})"
                     )
 
-    for req_file in ("CNAME", "robots.txt", "sitemap.xml", ".well-known/security.txt", "LICENSE", OG_IMAGE_PATH):
+    for req_file in (
+        "CNAME",
+        "robots.txt",
+        "sitemap.xml",
+        "llms.txt",
+        "llms-full.txt",
+        ".well-known/security.txt",
+        "LICENSE",
+        OG_IMAGE_PATH,
+        "assets/img/apple-touch-icon.png",
+    ):
         if not (SITE_ROOT / req_file).is_file():
             errors.append(f"Missing required metadata file: {req_file}")
 
