@@ -66,6 +66,7 @@ jobs:
             sitemap.xml \
             llms.txt \
             llms-full.txt \
+            a1d02ddb19d67fa9649277cb774c492e.txt \
             "${STAGE_DIR}/"
           cp -a .well-known/security.txt "${STAGE_DIR}/.well-known/security.txt"
           cp -a assets/css assets/js assets/img "${STAGE_DIR}/assets/"
@@ -78,6 +79,7 @@ jobs:
           test -f "${STAGE_DIR}/404.html"
           test -f "${STAGE_DIR}/llms.txt"
           test -f "${STAGE_DIR}/llms-full.txt"
+          test -f "${STAGE_DIR}/a1d02ddb19d67fa9649277cb774c492e.txt"
           test -f "${STAGE_DIR}/assets/img/og-card.png"
           test -f "${STAGE_DIR}/assets/img/apple-touch-icon.png"
           test -f "${STAGE_DIR}/.well-known/security.txt"
@@ -89,3 +91,13 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy ${{ runner.temp }}/titaniumos-pages-dist --project-name=titaniumos
+
+      - name: Notify IndexNow
+        if: steps.cf-secrets.outputs.ready == 'true'
+        continue-on-error: true
+        run: >-
+          python3 scripts/submit_indexnow.py
+          --host titaniumos.org
+          --key-file a1d02ddb19d67fa9649277cb774c492e.txt
+          --sitemap sitemap.xml
+          --wait 5
