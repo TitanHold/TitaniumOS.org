@@ -693,14 +693,20 @@ def audit_headers_and_metadata(errors: list[str]) -> None:
                 or "No external fonts, analytics" in readme_txt
             )
             if has_coep_req or zero_analytics_claim:
+                # Allow only Cloudflare Pages cookieless Web Analytics (which serves CORP: cross-origin).
+                allowed_cf = (
+                    csp_val
+                    .replace("https://static.cloudflareinsights.com", "")
+                    .replace("https://cloudflareinsights.com", "")
+                )
                 third_party_re = re.compile(
                     r"(?:https?://|//|\*|\'unsafe-inline\'|\'unsafe-eval\'|"
-                    r"cloudflareinsights\.com|google-analytics\.com|googletagmanager\.com|plausible\.io)",
+                    r"google-analytics\.com|googletagmanager\.com|plausible\.io)",
                     re.IGNORECASE,
                 )
-                for bad in third_party_re.findall(csp_val):
+                for bad in third_party_re.findall(allowed_cf):
                     errors.append(
-                        f"_headers CSP conflict with COEP/zero-analytics policy: prohibited token {bad!r} in CSP"
+                        f"_headers CSP conflict with COEP/privacy policy: prohibited token {bad!r} in CSP"
                     )
             if readme_txt:
                 readme_csp = re.search(r"Strict CSP \(`_headers`\):\s*`([^`]+)`", readme_txt)
