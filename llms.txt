@@ -1,6 +1,6 @@
 # TitaniumOS
 
-> **Status: Alpha — Source-Only Pre-Release, Not Ready for Public Use.** No prebuilt public images or live `offutt.ca` Omaha v3 update endpoints are published yet. Public Beta builds are planned for **Q1 2027**; build and verify from source using `TitanHold/TitaniumOS`.
+> **Status: Alpha — Experimental No-Login Test/Development Build Published (`2026.12.15.4-alpha.1`), Not Ready for Production Use.** Prebuilt `.img.zst` (raw GPT/USB for real hardware), `.qcow2.zst`, and Hyper-V `.vhdx.zst` test images are available at https://github.com/TitanHold/TitaniumOS/releases/tag/2026.12.15.4-alpha.1 (`dev-autologin`, no login prompt, experimental Alpha dev keys). Live `offutt.ca` Omaha v3 update endpoints remain closed until Beta (**Q1 2027**).
 
 Security-hardened, de-Googled fork of ChromiumOS (`amd64-generic` -> `amd64-titanium`) maintained by [TitanHold](https://titanhold.ca/) under the MIT License. Features offline pure-TPM 2.0 `cryptohome` accounts, zero telemetry, Linux 6.6 LTS KSPP kernel hardening, selective `hardened_malloc` daemon preloading, Vanadium-aligned Chromium policies, `crosvm` VM isolation, and hybrid post-quantum signed updates via [Offutt](https://offutt.ca/).
 

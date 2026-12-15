@@ -93,8 +93,8 @@
     <section class="hero">
       <div class="container">
         <div class="callout callout-warn" role="note">
-          <strong>Status: Alpha &mdash; Source-Only Pre-Release.</strong>
-          TitaniumOS and Offutt are under active development and not yet ready for production or public use. No prebuilt public images or live <a href="https://offutt.ca/">offutt.ca</a> update endpoints are published yet; Public Beta builds are planned for <strong>Q1 2027</strong>.
+          <strong>Status: Experimental v1 Alpha &mdash; No-Login Test/Dev Build Published.</strong>
+          Prebuilt test images (<a href="https://github.com/TitanHold/TitaniumOS/releases/tag/2026.12.15.4-alpha.1"><code>2026.12.15.4-alpha.1</code></a>: raw GPT/USB <code>.img.zst</code>, <code>.qcow2.zst</code>, Hyper-V <code>.vhdx.zst</code>) use <code>dev-autologin</code> (no login screen) and experimental Alpha keys for evaluation only. Live <a href="https://offutt.ca/">offutt.ca</a> OTA updates remain closed until Beta (planned <strong>Q1 2027</strong>).
         </div>
         <p class="eyebrow">ChromiumOS Fork for amd64-generic · Board: amd64-titanium</p>
         <h1>Security-hardened, de-Googled ChromiumOS.</h1>
@@ -410,6 +410,28 @@
         </div>
       </div>
     </section>
+    <section class="section" id="screenshots">
+      <div class="container">
+        <div class="section-head">
+          <h2>Experimental v1 Alpha Screenshots (<code>2026.12.15.4</code>)</h2>
+          <p class="section-sub">
+            Captured during three-boot OVMF/KVM verification (with <code>swtpm</code> TPM 2.0 and <code>dm-verity</code> tamper testing). Evaluate on hardware or VMs via <a href="https://github.com/TitanHold/TitaniumOS/releases/tag/2026.12.15.4-alpha.1"><code>2026.12.15.4-alpha.1</code></a> or see <a href="/install">Install &amp; Verify</a>.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <figure class="diagram-figure card">
+            <img loading="lazy" decoding="async" width="1280" height="800" src="/assets/img/screenshots/desktop-start.png" alt="TitaniumOS 2026.12.15.4 offline start page showing dm-verity verified rootfs and zero telemetry banner">
+            <figcaption><strong>Hardened Chromium &amp; Local Start Page:</strong> Offline workspace confirming <code>dm-verity</code> verified rootfs and zero telemetry in <code>2026.12.15.4</code>.</figcaption>
+          </figure>
+          <figure class="diagram-figure card">
+            <img loading="lazy" decoding="async" width="1280" height="800" src="/assets/img/screenshots/desktop-launcher.png" alt="TitaniumOS 2026.12.15.4 application launcher showing Browser, Files, Gallery, Settings, and Terminal">
+            <figcaption><strong>Test/Dev Desktop Launcher:</strong> Experimental no-login (<code>dev-autologin</code>) session after clean three-boot KVM verification.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <footer class="site-footer">

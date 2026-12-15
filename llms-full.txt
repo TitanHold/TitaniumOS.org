@@ -1,6 +1,6 @@
 # TitaniumOS — Full Technical Specification & Architecture Digest
 
-> **Status: Alpha — Source-Only Pre-Release, Not Ready for Public Use.** TitaniumOS is under active Alpha development. No public binary disk images or live `offutt.ca` update catalogs are published yet; Public Beta builds are planned for **Q1 2027**.
+> **Status: Alpha — Experimental No-Login Test/Development Build Published (`2026.12.15.4-alpha.1`), Not Ready for Production Use.** Experimental `dev-autologin` test images (`.img.zst` raw GPT/USB, `.qcow2.zst`, `.vhdx.zst`) plus public verification keys are published at https://github.com/TitanHold/TitaniumOS/releases/tag/2026.12.15.4-alpha.1. Live `offutt.ca` update catalogs remain closed until Beta (**Q1 2027**).
 
 ## System Identity
 
