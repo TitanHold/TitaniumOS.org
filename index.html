@@ -1,27 +1,67 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-CA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TitaniumOS — Security-Hardened, De-Googled ChromiumOS for amd64-generic</title>
-  <meta name="description" content="TitaniumOS is a security-hardened, de-Googled fork of ChromiumOS for amd64-generic x86_64 hardware, featuring verified boot, kernel &amp; browser hardening, and Offutt signed updates.">
+  <title>TitaniumOS — Hardened, De-Googled ChromiumOS (amd64)</title>
+  <meta name="description" content="Security-hardened, de-Googled ChromiumOS fork for amd64-generic with offline TPM2 accounts, KSPP kernel, hardened_malloc, and Offutt PQC updates.">
   <link rel="canonical" href="https://titaniumos.org/">
+  <meta name="theme-color" content="#0d1015">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="TitaniumOS — Security-Hardened, De-Googled ChromiumOS for amd64-generic">
-  <meta property="og:description" content="TitaniumOS is a security-hardened, de-Googled fork of ChromiumOS for amd64-generic x86_64 hardware, featuring verified boot, kernel &amp; browser hardening, and Offutt signed updates.">
+  <meta property="og:site_name" content="TitaniumOS">
+  <meta property="og:title" content="TitaniumOS — Hardened, De-Googled ChromiumOS (amd64)">
+  <meta property="og:description" content="Security-hardened, de-Googled ChromiumOS fork for amd64-generic with offline TPM2 accounts, KSPP kernel, hardened_malloc, and Offutt PQC updates.">
   <meta property="og:url" content="https://titaniumos.org/">
   <meta property="og:image" content="https://titaniumos.org/assets/img/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="TitaniumOS: security-hardened, de-Googled ChromiumOS">
+  <meta property="og:image:alt" content="TitaniumOS — Security-hardened, de-Googled ChromiumOS for amd64-generic">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="TitaniumOS — Security-Hardened, De-Googled ChromiumOS for amd64-generic">
-  <meta name="twitter:description" content="TitaniumOS is a security-hardened, de-Googled fork of ChromiumOS for amd64-generic x86_64 hardware, featuring verified boot, kernel &amp; browser hardening, and Offutt signed updates.">
+  <meta name="twitter:title" content="TitaniumOS — Hardened, De-Googled ChromiumOS (amd64)">
+  <meta name="twitter:description" content="Security-hardened, de-Googled ChromiumOS fork for amd64-generic with offline TPM2 accounts, KSPP kernel, hardened_malloc, and Offutt PQC updates.">
   <meta name="twitter:image" content="https://titaniumos.org/assets/img/og-card.png">
+  <meta name="twitter:image:alt" content="TitaniumOS — Security-hardened, de-Googled ChromiumOS for amd64-generic">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <script src="/assets/js/theme-init.js"></script>
   <link rel="stylesheet" href="/assets/css/titanium.css">
   <script src="/assets/js/site.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://titaniumos.org/#website",
+        "url": "https://titaniumos.org/",
+        "name": "TitaniumOS",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://titanhold.ca/#org",
+          "name": "TitanHold",
+          "url": "https://titanhold.ca/"
+        }
+      },
+      {
+        "@type": ["OperatingSystem", "SoftwareSourceCode"],
+        "@id": "https://titaniumos.org/#os",
+        "name": "TitaniumOS",
+        "url": "https://titaniumos.org/",
+        "codeRepository": "https://github.com/TitanHold/TitaniumOS",
+        "license": "https://opensource.org/licenses/MIT",
+        "operatingSystem": "ChromiumOS / Linux (x86_64 amd64-generic)",
+        "description": "Security-hardened, de-Googled ChromiumOS fork for amd64-generic with offline TPM 2.0 accounts, KSPP kernel hardening, hardened_malloc, Vanadium-aligned browser policies, and Offutt hybrid PQC signed updates.",
+        "publisher": { "@id": "https://titanhold.ca/#org" },
+        "sameAs": [
+          "https://github.com/TitanHold/TitaniumOS",
+          "https://github.com/TitanHold/TitaniumOS/wiki",
+          "https://offutt.ca/",
+          "https://titanhold.ca/"
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -52,12 +92,16 @@
   <main id="main-content">
     <section class="hero">
       <div class="container">
+        <div class="callout callout-warn" role="note">
+          <strong>Status: Alpha &mdash; Source-Only Pre-Release.</strong>
+          TitaniumOS and Offutt are under active development and not yet ready for production or public use. No prebuilt public images or live <a href="https://offutt.ca/">offutt.ca</a> update endpoints are published yet; Public Beta builds are planned for <strong>Q1 2027</strong>.
+        </div>
         <p class="eyebrow">ChromiumOS Fork for amd64-generic · Board: amd64-titanium</p>
         <h1>Security-hardened, de-Googled ChromiumOS.</h1>
         <p class="lead">
-          TitaniumOS brings the security engineering philosophy of GrapheneOS to desktop and laptop x86_64 hardware:
+          TitaniumOS brings the security architecture philosophy of GrapheneOS to desktop and laptop x86_64 hardware:
           owner-controlled Verified Boot, kernel &amp; userspace exploit mitigations, Vanadium-aligned Chromium hardening,
-          offline local accounts, and zero-telemetry signed updates powered by <strong>Offutt</strong>.
+          offline local accounts, and zero-telemetry signed updates powered by <a href="https://offutt.ca/"><strong>Offutt</strong></a>.
         </p>
 
         <div class="hero-actions">
@@ -73,7 +117,7 @@
           </div>
           <div class="spec-cell">
             <span class="spec-label">Update Server</span>
-            <span class="spec-value">offutt.ca</span>
+            <span class="spec-value"><a href="https://offutt.ca/">offutt.ca</a></span>
           </div>
           <div class="spec-cell">
             <span class="spec-label">Omaha App ID</span>
@@ -114,7 +158,7 @@
                   Upstream ChromiumOS couples OOBE onboarding, telemetry, RLZ brand tagging, and OTA metadata to Google endpoints.
                   TitaniumOS removes Gaia OAuth requirements so user vaults initialize directly via pure TPM 2.0-bound
                   (<code>-tpm tpm2 -tpm_dynamic</code>) <code>cryptohome</code> AuthFactors, with UEFI
-                  <code>TPMA_NV_AUTHREAD</code> support (<code>0011</code>).
+                  <code>TPMA_NV_AUTHREAD</code> and PCR 11 support (<code>0011</code> &amp; <code>0012</code>).
                 </p>
                 <ul class="clean-list">
                   <li>Masks <code>missive</code>, <code>featured</code>, <code>private_computing</code>, <code>drivefs</code>, <code>crash-reporter</code>, <code>rlz</code>, and <code>feedback</code>.</li>
@@ -310,12 +354,12 @@
             <span class="meta-tag meta-tag-neutral">Update Distribution</span>
             <h2>Offutt Update Infrastructure</h2>
             <p>
-              Written in pure Rust using Axum and Tokio, <strong>Offutt</strong> implements ChromiumOS's Omaha v3 endpoint
-              at <code>https://offutt.ca/service/update2</code> backed by offline hybrid <strong>Ed25519 + FIPS 204
-              ML-DSA-87</strong> signed catalogs and v2 payload signatures (where ML-DSA-87 signs both the SHA-256 and
-              <strong>SHA-512</strong> payload digests while <code>update_engine</code> verifies streamed payload bytes with
-              SHA-256 <code>hash_sha256</code> and RSA-4096 <code>MetadataSignatureRsa</code>), anti-freeze expiration checks,
-              and privacy-preserving aggregate metrics.
+              Written in pure Rust using Axum and Tokio, <a href="https://offutt.ca/"><strong>Offutt</strong></a> implements ChromiumOS's Omaha v3 endpoint
+              (planned at <code>https://offutt.ca/service/update2</code>) backed by offline hybrid <strong>Ed25519 + FIPS 204
+              ML-DSA-87</strong> signed schema v3 catalogs and v2 bound payload signatures (where ML-DSA-87 signs both
+              the SHA-256 and <strong>SHA-512</strong> payload digests and <code>update_engine</code> verifies streamed
+              payload bytes against both <code>hash_sha256</code> and <strong><code>OffuttSha512</code></strong> plus
+              RSA-4096 <code>MetadataSignatureRsa</code>), anti-freeze expiration checks, and privacy-preserving aggregate metrics.
             </p>
             <p>
               <a class="btn btn-primary" href="/offutt">Read Offutt Protocol &amp; CLI Docs</a>
@@ -395,11 +439,15 @@
         </ul>
       </div>
       <div>
-        <strong>Source Repositories</strong>
+        <strong>Source &amp; Ecosystem</strong>
         <ul class="footer-links">
+          <li><a href="https://titanhold.ca/">TitanHold Organization</a></li>
+          <li><a href="https://offutt.ca/">Offutt (offutt.ca)</a></li>
+          <li><a href="https://guap.ca/">GUAP Platform</a></li>
           <li><a href="https://github.com/TitanHold/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/TitanHold/Offutt">Offutt Update Server</a></li>
-          <li><a href="https://github.com/TitanHold/TitaniumOS.org">TitaniumOS.org Website</a></li>
+          <li><a href="https://github.com/TitanHold/TitaniumOS/wiki">TitaniumOS Wiki</a></li>
+          <li><a href="/llms.txt">llms.txt</a></li>
           <li><a href="/.well-known/security.txt">security.txt</a></li>
         </ul>
       </div>

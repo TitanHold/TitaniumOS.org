@@ -1,27 +1,51 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-CA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Install &amp; Cryptographic Verification — TitaniumOS</title>
   <meta name="description" content="Hardware requirements, UEFI Secure Boot key enrollment, USB installation, and Offutt payload cryptographic verification instructions for TitaniumOS.">
   <link rel="canonical" href="https://titaniumos.org/install">
+  <meta name="theme-color" content="#0d1015">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TitaniumOS">
   <meta property="og:title" content="Install &amp; Cryptographic Verification — TitaniumOS">
   <meta property="og:description" content="Hardware requirements, UEFI Secure Boot key enrollment, USB installation, and Offutt payload cryptographic verification instructions for TitaniumOS.">
   <meta property="og:url" content="https://titaniumos.org/install">
   <meta property="og:image" content="https://titaniumos.org/assets/img/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="TitaniumOS: security-hardened, de-Googled ChromiumOS">
+  <meta property="og:image:alt" content="TitaniumOS Installation and Cryptographic Verification Guide">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Install &amp; Cryptographic Verification — TitaniumOS">
   <meta name="twitter:description" content="Hardware requirements, UEFI Secure Boot key enrollment, USB installation, and Offutt payload cryptographic verification instructions for TitaniumOS.">
   <meta name="twitter:image" content="https://titaniumos.org/assets/img/og-card.png">
+  <meta name="twitter:image:alt" content="TitaniumOS Installation and Cryptographic Verification Guide">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <script src="/assets/js/theme-init.js"></script>
   <link rel="stylesheet" href="/assets/css/titanium.css">
   <script src="/assets/js/site.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "TitaniumOS", "item": "https://titaniumos.org/" },
+          { "@type": "ListItem", "position": 2, "name": "Install & Verify", "item": "https://titaniumos.org/install" }
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "Install & Cryptographic Verification — TitaniumOS",
+        "url": "https://titaniumos.org/install",
+        "publisher": { "@type": "Organization", "@id": "https://titanhold.ca/#org", "name": "TitanHold", "url": "https://titanhold.ca/" }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -52,6 +76,10 @@
   <main id="main-content">
     <section class="page-header">
       <div class="container">
+        <div class="callout callout-warn" role="note">
+          <strong>Status: Alpha &mdash; Source-Only Pre-Release.</strong>
+          No prebuilt public images or live <a href="https://offutt.ca/">offutt.ca</a> catalogs are published yet (Beta planned <strong>Q1 2027</strong>). Follow the <a href="/build">pinned-manifest build guide</a> to compile locally signed artifacts and test against a self-hosted Offutt server.
+        </div>
         <p class="eyebrow">Deployment &amp; Verification · Board: amd64-titanium</p>
         <h1>Installing &amp; Verifying TitaniumOS</h1>
         <p class="lead">
@@ -85,7 +113,7 @@
             <h3>Pure TPM 2.0 &amp; UEFI Secure Boot</h3>
             <p>
               Discrete or firmware TPM 2.0 (production <code>profiles/base</code> enforces pure TPM 2.0 with UEFI
-              <code>TPMA_NV_AUTHREAD</code> patch <code>0011</code>) for sealing local <code>cryptohome</code> vaults,
+              <code>TPMA_NV_AUTHREAD</code> and PCR 11 patches <code>0011</code> &amp; <code>0012</code>) for sealing local <code>cryptohome</code> vaults,
               plus UEFI firmware supporting custom <code>PK</code>, <code>KEK</code>, and <code>db</code> key enrollment
               (with <code>RSA-8192 + SHA-512</code> <code>vboot</code> root/recovery verification).
             </p>
@@ -107,7 +135,7 @@
         <div class="section-head">
           <h2>Release Artifacts &amp; Cryptographic Verification</h2>
           <p class="section-sub">
-            Release bundles ship raw disk images (<code>titaniumos-&lt;ver&gt;-amd64-titanium.bin</code>), Hyper-V Gen 2
+            Release bundles produced by <code>build-image.sh</code> ship raw disk images (<code>titaniumos-&lt;ver&gt;-amd64-titanium.bin</code>), Hyper-V Gen 2
             compressed VHDX archives (<code>titaniumos-&lt;ver&gt;-amd64-titanium.vhdx.zst</code>), full OTA payloads
             (<code>titaniumos-&lt;ver&gt;-full.bin</code>), <code>SHA512SUMS.txt</code>, OpenSSH ECDSA P-521
             <code>.sig</code> files, and detached Offutt <code>.offutt.sig.json</code> manifests.
@@ -130,10 +158,11 @@ ssh-keygen -Y verify \
 
         <div class="code-block">
           <div class="code-header">
-            <span>2. Download and verify hybrid-signed Offutt catalog</span>
+            <span>2. Download and verify hybrid-signed Offutt catalog (self-hosted during Alpha)</span>
             <button type="button" class="copy-btn" data-label="Copy">Copy</button>
           </div>
-          <pre><code>curl -fsSLO https://offutt.ca/api/v1/catalog.json
+          <pre><code># Replace &lt;your-offutt-host&gt; with your self-hosted Offutt instance (offutt.ca catalog opens at public release)
+curl -fsSLO https://&lt;your-offutt-host&gt;/api/v1/catalog.json
 offutt-ctl verify-catalog \
   --catalog ./catalog.json \
   --pubkey ./offutt-ed25519.pub \
@@ -142,11 +171,13 @@ offutt-ctl verify-catalog \
 
         <div class="code-block">
           <div class="code-header">
-            <span>3. Verify SHA-512, RSA-4096 metadata, Ed25519, and ML-DSA-87 payload bindings</span>
+            <span>3. Verify SHA-512, RSA-4096 metadata, Ed25519, and ML-DSA-87 v2 bound payload signatures</span>
             <button type="button" class="copy-btn" data-label="Copy">Copy</button>
           </div>
           <pre><code>offutt-ctl verify-payload \
   --file ./titaniumos-2026.12.08.1-full.bin \
+  --channel stable \
+  --version 2026.12.08.1 \
   --rsa-pubkey ./update-payload-key.pub.pem \
   --ed25519-pubkey ./offutt-ed25519.pub \
   --mldsa87-pubkey ./offutt-mldsa87.pub \
@@ -232,6 +263,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\hyperv\Setup-T
           Independent open-source security fork of ChromiumOS (<code>amd64-generic</code> &rarr; <code>amd64-titanium</code>).
           Zero third-party scripts, fonts, or telemetry. MIT License &copy; 2026 Andrew D. Paolucci.
         </p>
+        <p>
+          Contact: <a href="mailto:security@titanhold.ca">security@titanhold.ca</a> &middot;
+          <a href="tel:+14373321211">+1 (437) 332-1211</a> via
+          <a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram (TitanHoldCA)</a> or Signal.
+        </p>
       </div>
       <div>
         <strong>Documentation</strong>
@@ -246,11 +282,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\hyperv\Setup-T
         </ul>
       </div>
       <div>
-        <strong>Source Repositories</strong>
+        <strong>Source &amp; Ecosystem</strong>
         <ul class="footer-links">
+          <li><a href="https://titanhold.ca/">TitanHold Organization</a></li>
+          <li><a href="https://offutt.ca/">Offutt (offutt.ca)</a></li>
+          <li><a href="https://guap.ca/">GUAP Platform</a></li>
           <li><a href="https://github.com/TitanHold/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/TitanHold/Offutt">Offutt Update Server</a></li>
-          <li><a href="https://github.com/TitanHold/TitaniumOS.org">TitaniumOS.org Website</a></li>
+          <li><a href="https://github.com/TitanHold/TitaniumOS/wiki">TitaniumOS Wiki</a></li>
+          <li><a href="/llms.txt">llms.txt</a></li>
           <li><a href="/.well-known/security.txt">security.txt</a></li>
         </ul>
       </div>

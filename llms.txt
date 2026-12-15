@@ -1,0 +1,26 @@
+# TitaniumOS
+
+> **Status: Alpha — Source-Only Pre-Release, Not Ready for Public Use.** No prebuilt public images or live `offutt.ca` Omaha v3 update endpoints are published yet. Public Beta builds are planned for **Q1 2027**; build and verify from source using `TitanHold/TitaniumOS`.
+
+Security-hardened, de-Googled fork of ChromiumOS (`amd64-generic` -> `amd64-titanium`) maintained by [TitanHold](https://titanhold.ca/) under the MIT License. Features offline pure-TPM 2.0 `cryptohome` accounts, zero telemetry, Linux 6.6 LTS KSPP kernel hardening, selective `hardened_malloc` daemon preloading, Vanadium-aligned Chromium policies, `crosvm` VM isolation, and hybrid post-quantum signed updates via [Offutt](https://offutt.ca/).
+
+## Canonical Pages
+
+- [Overview](https://titaniumos.org/): Architecture summary, four defense-in-depth pillars, and target board identifiers (`amd64-titanium`, Omaha App ID `{717A4105-A3D6-46E2-9E41-717A41050001}`).
+- [Security Features](https://titaniumos.org/features): De-Googling, 12-patch upstream series (`0001`–`0012`), KSPP kernel fragment, `hardened_malloc` (10 core daemons), Chromium GN profile, and `nftables` VM isolation.
+- [Offutt Update Server](https://titaniumos.org/offutt): Schema v3 `SignedCatalogEnvelope`, v2 bound Ed25519 + NIST FIPS 204 ML-DSA-87 + RSA-4096 signatures, mandatory freshness attributes, and dual SHA-256 + SHA-512 verification.
+- [Titanium RoT (Planned Spec)](https://titaniumos.org/rot): Planned external open-source hardware Platform Root of Trust (`STM32H723` + SPI TPM 2.0 + USB HSM) for pre-boot SPI BIOS flash verification.
+- [Install & Verify](https://titaniumos.org/install): Hardware requirements, UEFI custom `PK`/`KEK`/`db` key enrollment, offline `offutt-ctl verify-payload` verification, and Hyper-V Gen 2 VHDX workflow.
+- [Building from Source](https://titaniumos.org/build): Pinned-manifest ChromiumOS overlay build guide (`overlay-amd64-titanium`) and offline key signing.
+- [FAQ & Threat Model](https://titaniumos.org/faq): Threat boundaries vs ChromeOS Flex and GrapheneOS, PQC posture, bare-metal firmware/microcode, and `hardened_malloc` rationale.
+
+## Ecosystem & Security Contact
+
+- Full Technical Reference: https://titaniumos.org/llms-full.txt
+- Source Repositories (SHA-256 Git): https://github.com/TitanHold/TitaniumOS · https://github.com/TitanHold/Offutt
+- Documentation Wiki: https://github.com/TitanHold/TitaniumOS/wiki
+- Parent Organization & Sister Projects: https://titanhold.ca/ · https://offutt.ca/ · https://guap.ca/
+- Security Contact (RFC 9116): https://titaniumos.org/.well-known/security.txt
+- Email: mailto:security@titanhold.ca
+- Direct Messaging: +1 (437) 332-1211 via Telegram (https://t.me/TitanHoldCA) or Signal
+- Sitemap: https://titaniumos.org/sitemap.xml

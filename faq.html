@@ -1,27 +1,100 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-CA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FAQ &amp; Threat Model — TitaniumOS</title>
-  <meta name="description" content="Frequently asked technical questions about TitaniumOS threat model, amd64-generic hardware limits, ChromeOS Flex differences, offline accounts, crosvm, and Offutt.">
+  <meta name="description" content="Technical FAQ on the TitaniumOS threat model, amd64-generic hardware limits, ChromeOS Flex differences, offline TPM2 accounts, crosvm, and Offutt.">
   <link rel="canonical" href="https://titaniumos.org/faq">
+  <meta name="theme-color" content="#0d1015">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TitaniumOS">
   <meta property="og:title" content="FAQ &amp; Threat Model — TitaniumOS">
-  <meta property="og:description" content="Frequently asked technical questions about TitaniumOS threat model, amd64-generic hardware limits, ChromeOS Flex differences, offline accounts, crosvm, and Offutt.">
+  <meta property="og:description" content="Technical FAQ on the TitaniumOS threat model, amd64-generic hardware limits, ChromeOS Flex differences, offline TPM2 accounts, crosvm, and Offutt.">
   <meta property="og:url" content="https://titaniumos.org/faq">
   <meta property="og:image" content="https://titaniumos.org/assets/img/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="TitaniumOS: security-hardened, de-Googled ChromiumOS">
+  <meta property="og:image:alt" content="TitaniumOS FAQ and Threat Model Reference">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="FAQ &amp; Threat Model — TitaniumOS">
-  <meta name="twitter:description" content="Frequently asked technical questions about TitaniumOS threat model, amd64-generic hardware limits, ChromeOS Flex differences, offline accounts, crosvm, and Offutt.">
+  <meta name="twitter:description" content="Technical FAQ on the TitaniumOS threat model, amd64-generic hardware limits, ChromeOS Flex differences, offline TPM2 accounts, crosvm, and Offutt.">
   <meta name="twitter:image" content="https://titaniumos.org/assets/img/og-card.png">
+  <meta name="twitter:image:alt" content="TitaniumOS FAQ and Threat Model Reference">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <script src="/assets/js/theme-init.js"></script>
   <link rel="stylesheet" href="/assets/css/titanium.css">
   <script src="/assets/js/site.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "TitaniumOS", "item": "https://titaniumos.org/" },
+          { "@type": "ListItem", "position": 2, "name": "FAQ & Threat Model", "item": "https://titaniumos.org/faq" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is TitaniumOS different from ChromeOS Flex or upstream ChromiumOS?",
+            "acceptedAnswer": { "@type": "Answer", "text": "TitaniumOS forks open-source ChromiumOS amd64-generic into amd64-titanium to enforce local offline TPM2 accounts, zero telemetry, KSPP kernel and hardened_malloc daemon protections, Vanadium-aligned Chromium policies, strict Linux VM isolation, and independent Offutt signed updates." }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does GrapheneOS require Pixel hardware while TitaniumOS targets amd64-generic?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Commodity x86_64 PCs lack standardized Titan M2 silicon. TitaniumOS documents this boundary clearly: Verified Boot strength depends on enrolling custom UEFI Secure Boot PK/KEK/db keys, clearing third-party CAs, and enabling TPM 2.0 and IOMMU, with Titanium RoT planned as an external hardware Platform Root of Trust." }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need a Google account to set up or use TitaniumOS?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. TitaniumOS removes Gaia OAuth onboarding in OOBE and seals encrypted cryptohome storage locally using your passphrase and pure TPM 2.0 PCR state with patches 0011 and 0012." }
+          },
+          {
+            "@type": "Question",
+            "name": "Why isn't hardened_malloc loaded globally into Chromium via /etc/ld.so.preload?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Chromium already ships PartitionAlloc with BackupRefPtr (MiraclePtr). TitaniumOS selectively preloads hardened_malloc v13 on 10 core system daemons so it complements PartitionAlloc without allocator conflicts." }
+          },
+          {
+            "@type": "Question",
+            "name": "How does Offutt protect devices if the update server itself is compromised?",
+            "acceptedAnswer": { "@type": "Answer", "text": "offutt-server holds no private signing keys. Devices verify streamed payload bytes against both SHA-256 and SHA-512 (OffuttSha512), RSA-4096 MetadataSignatureRsa, and hybrid Ed25519 + NIST FIPS 204 ML-DSA-87 v2 bound signatures plus monotonic anti-freeze freshness epochs." }
+          },
+          {
+            "@type": "Question",
+            "name": "Are Linux VMs (crosvm / Crostini) isolated from my local network?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. titaniumos-firewall.nft blocks guest VM interfaces from host loopback, RFC1918, CGNAT, and link-local ranges while disabling 3D virgl acceleration, USB passthrough, and clipboard sharing by default." }
+          },
+          {
+            "@type": "Question",
+            "name": "Why are Bluetooth, printing/CUPS, webcam capture, extensions, and 32-bit x86 compat disabled by default?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Those subsystems represent large historical CVE surfaces disabled by default in profiles/base alongside USBGuard allowlisting and NTS chrony; profiles/appliance also removes KVM and crosvm entirely." }
+          },
+          {
+            "@type": "Question",
+            "name": "How does TitaniumOS support bare-metal PCs and track upstream hardware/CVE feeds?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Builds embed early Intel and AMD CPU microcode, curated non-BT/non-camera linux-firmware, mesa-reven, BSD-3-Clause alsa-ucm-conf, and signed in-tree kernel modules, tracked daily against 7 upstreams and 14 CVE/advisory feeds." }
+          },
+          {
+            "@type": "Question",
+            "name": "What post-quantum cryptography (PQC) defenses does TitaniumOS implement?",
+            "acceptedAnswer": { "@type": "Answer", "text": "TitaniumOS enforces hybrid TLS 1.3 X25519MLKEM768 and EncryptedClientHello in Chromium, dual Ed25519 + NIST FIPS 204 ML-DSA-87 signatures with SHA-256 and SHA-512 verification in Offutt schema v3, and 256-bit symmetric/hash primitives in Linux 6.6." }
+          },
+          {
+            "@type": "Question",
+            "name": "What is Titanium RoT and how does it relate to TitaniumOS?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Titanium RoT is a planned open-source STM32H723 + SPI TPM 2.0 + USB HSM hardware companion that hashes SPI BIOS flash while holding RST# low prior to x86 execution." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -63,6 +136,9 @@
 
     <section class="section">
       <div class="container">
+        <div class="section-head">
+          <h2>Architecture, Threat Model &amp; Offline Identity</h2>
+        </div>
         <div class="faq-list">
           <details class="faq-item" open>
             <summary>How is TitaniumOS different from ChromeOS Flex or upstream ChromiumOS?</summary>
@@ -101,12 +177,21 @@
                 No. TitaniumOS removes Gaia OAuth onboarding in OOBE via <code>0001-oobe-local-offline-accounts.patch</code> and sets
                 <code>BrowserSignin: 0</code> and <code>SyncDisabled: true</code> in managed browser policy. Encrypted
                 <code>cryptohome</code> storage is sealed locally using your passphrase and pure TPM 2.0 PCR state
-                (<code>-tpm tpm2 -tpm_dynamic</code> in <code>profiles/base</code>, with <code>0011</code>
-                <code>TPMA_NV_AUTHREAD</code> support on UEFI/OVMF firmware).
+                (<code>-tpm tpm2 -tpm_dynamic</code> in <code>profiles/base</code>, with patches <code>0011</code> &amp;
+                <code>0012</code> for UEFI <code>TPMA_NV_AUTHREAD</code> and PCR 11 support).
               </p>
             </div>
           </details>
+        </div>
+      </div>
+    </section>
 
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Memory Hardening, Offutt Updates &amp; Isolation</h2>
+        </div>
+        <div class="faq-list">
           <details class="faq-item">
             <summary>Why isn't hardened_malloc loaded globally into Chromium via /etc/ld.so.preload?</summary>
             <div class="faq-body">
@@ -161,7 +246,16 @@
               </p>
             </div>
           </details>
+        </div>
+      </div>
+    </section>
 
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Hardware Coverage, Post-Quantum Cryptography &amp; Titanium RoT</h2>
+        </div>
+        <div class="faq-list">
           <details class="faq-item">
             <summary>How does TitaniumOS support bare-metal PCs and track upstream hardware/CVE feeds?</summary>
             <div class="faq-body">
@@ -229,6 +323,11 @@
           Independent open-source security fork of ChromiumOS (<code>amd64-generic</code> &rarr; <code>amd64-titanium</code>).
           Zero third-party scripts, fonts, or telemetry. MIT License &copy; 2026 Andrew D. Paolucci.
         </p>
+        <p>
+          Contact: <a href="mailto:security@titanhold.ca">security@titanhold.ca</a> &middot;
+          <a href="tel:+14373321211">+1 (437) 332-1211</a> via
+          <a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram (TitanHoldCA)</a> or Signal.
+        </p>
       </div>
       <div>
         <strong>Documentation</strong>
@@ -243,11 +342,15 @@
         </ul>
       </div>
       <div>
-        <strong>Source Repositories</strong>
+        <strong>Source &amp; Ecosystem</strong>
         <ul class="footer-links">
+          <li><a href="https://titanhold.ca/">TitanHold Organization</a></li>
+          <li><a href="https://offutt.ca/">Offutt (offutt.ca)</a></li>
+          <li><a href="https://guap.ca/">GUAP Platform</a></li>
           <li><a href="https://github.com/TitanHold/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/TitanHold/Offutt">Offutt Update Server</a></li>
-          <li><a href="https://github.com/TitanHold/TitaniumOS.org">TitaniumOS.org Website</a></li>
+          <li><a href="https://github.com/TitanHold/TitaniumOS/wiki">TitaniumOS Wiki</a></li>
+          <li><a href="/llms.txt">llms.txt</a></li>
           <li><a href="/.well-known/security.txt">security.txt</a></li>
         </ul>
       </div>

@@ -9,7 +9,7 @@ Static website and technical documentation hub for **[TitaniumOS](https://github
 
 - **Zero third-party assets**: No external fonts, analytics, trackers, CDN scripts, or cookies.
 - **Strict CSP (`_headers`)**: `default-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; upgrade-insecure-requests`.
-- **No inline `<script>` or `style=` attributes** across any HTML page.
+- **No inline executable `<script>` or `style=` attributes** across any HTML page (structured data uses non-executable `application/ld+json` blocks).
 
 ## Local Preview
 

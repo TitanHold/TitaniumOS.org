@@ -1,0 +1,46 @@
+# TitaniumOS — Full Technical Specification & Architecture Digest
+
+> **Status: Alpha — Source-Only Pre-Release, Not Ready for Public Use.** TitaniumOS is under active Alpha development. No public binary disk images or live `offutt.ca` update catalogs are published yet; Public Beta builds are planned for **Q1 2027**.
+
+## System Identity
+
+- **Project:** TitaniumOS (`amd64-generic` -> `amd64-titanium`), part of [TitanHold](https://titanhold.ca/)
+- **License:** MIT License (preserving upstream ChromiumOS / Chromium / Linux / BSD-3-Clause attributions; zero `GPL-3.0` initramfs frameworks, zero unsigned DKMS drivers, zero proprietary `Widevine` DRM blobs)
+- **Omaha App ID:** `{717A4105-A3D6-46E2-9E41-717A41050001}`
+- **Release Version Format:** `YYYY.MM.DD.RR`
+- **Source Repositories (SHA-256 Git, Git 2.41+):**
+  - OS Overlay & Patch Series: https://github.com/TitanHold/TitaniumOS
+  - Update Server & Signing CLI: https://github.com/TitanHold/Offutt (https://offutt.ca/)
+  - Wiki: https://github.com/TitanHold/TitaniumOS/wiki
+
+## Four Defense-in-Depth Pillars
+
+1. **De-Googled Identity & Zero Telemetry:**
+   - Ordered 12-patch upstream ChromiumOS series (`patches/chromiumos/SERIES`: `0001`–`0012`), including offline OOBE local accounts (`0001`, `0008`), Offutt `update_engine` pinning (`0002`), NTS `chrony` (`0005`), UEFI `TPMA_NV_AUTHREAD` (`0011`), and `libhwsec` UEFI current-user PCR 11 (`0012`).
+   - Masks telemetry/cloud services (`missive`, `featured`, `private_computing`, `drivefs`, `crash-reporter`, `google-breakpad`, `rlz`, `feedback`) and enforces pure TPM 2.0 (`-tpm tpm2 -tpm_dynamic`) local `cryptohome` vaults.
+2. **Kernel, Verified Boot & Memory Safety:**
+   - Linux 6.6 LTS KSPP + GrapheneOS config fragment: `CONFIG_CFI_CLANG=y`, `CONFIG_LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY=y`, `CONFIG_MODULE_SIG_FORCE=y`, `INIT_ON_ALLOC/FREE`, hardened/randomized SLAB, `KFENCE`, Intel/AMD IOMMU with `efi=disable_early_pci_dma`, disabled 32-bit compat/staging/debugfs/kprobes/ftrace/io_uring/userfaultfd/kexec/BT/USB4.
+   - Owner-enrolled UEFI Secure Boot (`PK`/`KEK`/`db`), `dm-verity` rootfs (`error_behavior=eio`), `RSA-8192 + SHA-512` `vboot` kernels, and selective `hardened_malloc` v13 preloading across 10 core system daemons (`update-engine`, `shill`, `cryptohomed`, `chapsd`, `trunksd`, `attestationd`, `cros-disks`, `chronyd`, `usbguard`, `cras`).
+3. **Vanadium-Aligned Hardened Chromium:**
+   - PartitionAlloc with MiraclePtr (`BackupRefPtr`), strict managed policies (`BrowserSignin: 0`, `SyncDisabled: true`, `PostQuantumKeyAgreementEnabled` X25519MLKEM768, `EncryptedClientHello`, `SSLVersionMin: "tls1.2"`), and reduced extension/peripheral attack surface.
+4. **Network, VM Isolation & Bare-Metal Coverage:**
+   - `titaniumos-firewall.nft` blocks unsolicited inbound traffic and isolates `vmtap*`/`arcbr0` guest VMs from host loopback, RFC1918, CGNAT, and link-local ranges; `profiles/appliance` removes KVM/`crosvm` entirely.
+   - Embedded early Intel/AMD CPU microcode, curated non-BT/non-camera `linux-firmware`, `mesa-reven`, BSD-3-Clause `alsa-ucm-conf`, and Hyper-V Gen 2 VHDX tooling (`scripts/hyperv/Setup-TitaniumOS-HyperV.ps1`).
+
+## Offutt Hybrid Post-Quantum Updates (`https://offutt.ca/`)
+
+- `offutt-ctl` runs strictly air-gapped to sign schema v3 `SignedCatalogEnvelope` catalogs and v2 bound payloads (`Ed25519 + NIST FIPS 204 ML-DSA-87 + RSA-4096`).
+- Every `<updatecheck>` includes mandatory `OffuttEpoch`, `OffuttExpires`, `OffuttFreshnessEd25519`, and `OffuttFreshnessMlDsa87` attributes.
+- On device, `update_engine` verifies streamed payload bytes against **both** `SHA-256` (`hash_sha256`) and `SHA-512` (`OffuttSha512`), validates RSA-4096 `MetadataSignatureRsa`, and checks hybrid v2 bound signatures against read-only public keys in `dm-verity` storage.
+- Offline verification uses `offutt-ctl verify-payload --channel <ch> --version <ver> ...`.
+
+## Titanium RoT (Planned Hardware Companion)
+
+- Planned open-source hardware and bare-metal `no_std` Rust Platform Root of Trust (`TitanHold/titanium-rot`) using an `STM32H723` MCU, discrete SPI TPM 2.0, USB HSM, `TS3A27518E` SPI mux, `SN74AVC4T774` isolator, and `BSS138` `RST#` hold gate to verify SPI BIOS flash before x86 execution (`< 5 ms` RoT wake latency target). Specification: https://titaniumos.org/rot.
+
+## Vulnerability Disclosure & Contact
+
+- GitHub Private Vulnerability Reporting on `TitanHold/TitaniumOS` or `TitanHold/Offutt`
+- Email: `security@titanhold.ca` (72-hour acknowledgement target)
+- Direct Messaging: `+1 (437) 332-1211` via Telegram (`https://t.me/TitanHoldCA`) or Signal
+- Machine-readable policy: https://titaniumos.org/.well-known/security.txt

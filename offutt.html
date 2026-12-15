@@ -1,27 +1,51 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-CA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Offutt Update Server &amp; Release Protocol — TitaniumOS</title>
   <meta name="description" content="Offutt is the zero-telemetry, pure-Rust Omaha v3 update server and air-gapped cryptographic signing mechanism powering TitaniumOS updates.">
   <link rel="canonical" href="https://titaniumos.org/offutt">
+  <meta name="theme-color" content="#0d1015">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TitaniumOS">
   <meta property="og:title" content="Offutt Update Server &amp; Release Protocol — TitaniumOS">
   <meta property="og:description" content="Offutt is the zero-telemetry, pure-Rust Omaha v3 update server and air-gapped cryptographic signing mechanism powering TitaniumOS updates.">
   <meta property="og:url" content="https://titaniumos.org/offutt">
   <meta property="og:image" content="https://titaniumos.org/assets/img/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="TitaniumOS: security-hardened, de-Googled ChromiumOS">
+  <meta property="og:image:alt" content="Offutt Cryptographic Omaha v3 Update Server for TitaniumOS">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Offutt Update Server &amp; Release Protocol — TitaniumOS">
   <meta name="twitter:description" content="Offutt is the zero-telemetry, pure-Rust Omaha v3 update server and air-gapped cryptographic signing mechanism powering TitaniumOS updates.">
   <meta name="twitter:image" content="https://titaniumos.org/assets/img/og-card.png">
+  <meta name="twitter:image:alt" content="Offutt Cryptographic Omaha v3 Update Server for TitaniumOS">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <script src="/assets/js/theme-init.js"></script>
   <link rel="stylesheet" href="/assets/css/titanium.css">
   <script src="/assets/js/site.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "TitaniumOS", "item": "https://titaniumos.org/" },
+          { "@type": "ListItem", "position": 2, "name": "Offutt Update Server", "item": "https://titaniumos.org/offutt" }
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "Offutt Update Server & Release Protocol — TitaniumOS",
+        "url": "https://titaniumos.org/offutt",
+        "publisher": { "@type": "Organization", "@id": "https://titanhold.ca/#org", "name": "TitanHold", "url": "https://titanhold.ca/" }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -52,15 +76,20 @@
   <main id="main-content">
     <section class="page-header">
       <div class="container">
+        <div class="callout callout-warn" role="note">
+          <strong>Status: Alpha &mdash; Source-Only Pre-Release.</strong>
+          <a href="https://offutt.ca/">offutt.ca</a> currently serves static documentation only; the public Omaha v3 update endpoint will launch only after full TitaniumOS verification (Beta planned <strong>Q1 2027</strong>). Wire examples below describe self-hosted and local KVM test deployments.
+        </div>
         <p class="eyebrow">Update Infrastructure · TitanHold/Offutt</p>
         <h1>Offutt Cryptographic Update Server</h1>
         <p class="lead">
-          Written in pure Rust using Axum and Tokio, <strong>Offutt</strong> replaces Google's Omaha infrastructure with an
-          auditable, zero-telemetry release server and offline signing CLI at
+          Written in pure Rust using Axum and Tokio, <a href="https://offutt.ca/"><strong>Offutt</strong></a> replaces Google's Omaha infrastructure with an
+          auditable, zero-telemetry release server and offline signing CLI designed for
           <code>https://offutt.ca/service/update2</code>.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/TitanHold/Offutt">Offutt Repository</a>
+          <a class="btn btn-secondary" href="https://offutt.ca/">Visit offutt.ca</a>
           <a class="btn btn-secondary" href="/install#verify">Verify a Payload</a>
         </div>
       </div>
@@ -173,7 +202,11 @@
 &lt;response protocol="3.0" server="offutt"&gt;
   &lt;daystart elapsed_days="7278" elapsed_seconds="43200"/&gt;
   &lt;app appid="{717A4105-A3D6-46E2-9E41-717A41050001}" status="ok"&gt;
-    &lt;updatecheck status="ok"&gt;
+    &lt;updatecheck status="ok"
+                 OffuttEpoch="12"
+                 OffuttExpires="2026-12-19T00:00:00Z"
+                 OffuttFreshnessEd25519="..."
+                 OffuttFreshnessMlDsa87="..."&gt;
       &lt;urls&gt;
         &lt;url codebase="https://offutt.ca/payloads/"/&gt;
       &lt;/urls&gt;
@@ -314,6 +347,11 @@ offutt-server /etc/offutt/offutt.toml</code></pre>
           Independent open-source security fork of ChromiumOS (<code>amd64-generic</code> &rarr; <code>amd64-titanium</code>).
           Zero third-party scripts, fonts, or telemetry. MIT License &copy; 2026 Andrew D. Paolucci.
         </p>
+        <p>
+          Contact: <a href="mailto:security@titanhold.ca">security@titanhold.ca</a> &middot;
+          <a href="tel:+14373321211">+1 (437) 332-1211</a> via
+          <a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram (TitanHoldCA)</a> or Signal.
+        </p>
       </div>
       <div>
         <strong>Documentation</strong>
@@ -328,11 +366,15 @@ offutt-server /etc/offutt/offutt.toml</code></pre>
         </ul>
       </div>
       <div>
-        <strong>Source Repositories</strong>
+        <strong>Source &amp; Ecosystem</strong>
         <ul class="footer-links">
+          <li><a href="https://titanhold.ca/">TitanHold Organization</a></li>
+          <li><a href="https://offutt.ca/">Offutt (offutt.ca)</a></li>
+          <li><a href="https://guap.ca/">GUAP Platform</a></li>
           <li><a href="https://github.com/TitanHold/TitaniumOS">TitaniumOS OS Overlay</a></li>
           <li><a href="https://github.com/TitanHold/Offutt">Offutt Update Server</a></li>
-          <li><a href="https://github.com/TitanHold/TitaniumOS.org">TitaniumOS.org Website</a></li>
+          <li><a href="https://github.com/TitanHold/TitaniumOS/wiki">TitaniumOS Wiki</a></li>
+          <li><a href="/llms.txt">llms.txt</a></li>
           <li><a href="/.well-known/security.txt">security.txt</a></li>
         </ul>
       </div>

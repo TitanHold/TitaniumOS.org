@@ -64,6 +64,8 @@ jobs:
             _headers \
             robots.txt \
             sitemap.xml \
+            llms.txt \
+            llms-full.txt \
             "${STAGE_DIR}/"
           cp -a .well-known/security.txt "${STAGE_DIR}/.well-known/security.txt"
           cp -a assets/css assets/js assets/img "${STAGE_DIR}/assets/"
@@ -74,12 +76,15 @@ jobs:
           test ! -e "${STAGE_DIR}/.github"
           test -f "${STAGE_DIR}/_headers"
           test -f "${STAGE_DIR}/404.html"
+          test -f "${STAGE_DIR}/llms.txt"
+          test -f "${STAGE_DIR}/llms-full.txt"
           test -f "${STAGE_DIR}/assets/img/og-card.png"
+          test -f "${STAGE_DIR}/assets/img/apple-touch-icon.png"
           test -f "${STAGE_DIR}/.well-known/security.txt"
 
       - name: Deploy to Cloudflare Pages
         if: steps.cf-secrets.outputs.ready == 'true'
-        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
