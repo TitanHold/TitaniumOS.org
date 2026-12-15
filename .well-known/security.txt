@@ -1,5 +1,8 @@
 Contact: mailto:security@titanhold.ca
 Contact: https://github.com/TitanHold/TitaniumOS/security/advisories/new
+# Direct messaging (+1-437-332-1211): please contact via Telegram (TitanHoldCA) or Signal
+Contact: tel:+1-437-332-1211
+Contact: https://t.me/TitanHoldCA
 Expires: 2027-12-31T23:59:59Z
 Preferred-Languages: en
 Canonical: https://titaniumos.org/.well-known/security.txt
