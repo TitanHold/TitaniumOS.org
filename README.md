@@ -7,7 +7,7 @@ Static website and technical documentation hub for **[TitaniumOS](https://github
 
 ## Privacy & Security Architecture
 
-- **Privacy-first static assets**: Self-hosted fonts/assets with zero cookies, ad trackers, or third-party CDNs; cookieless Cloudflare Pages Web Analytics (`cloudflareinsights.com`) is enabled at the edge (public site disclosure pending).
+- **Privacy-first static assets**: Self-hosted fonts/assets with zero cookies, ad trackers, or third-party CDNs; cookieless Cloudflare Pages Web Analytics (`cloudflareinsights.com`) is enabled at the edge.
 - **Strict CSP (`_headers`)**: `default-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; upgrade-insecure-requests`.
 - **No inline executable `<script>` or `style=` attributes** across any HTML page (structured data uses non-executable `application/ld+json` blocks).
 
