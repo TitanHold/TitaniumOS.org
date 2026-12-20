@@ -709,8 +709,12 @@ def audit_headers_and_metadata(errors: list[str]) -> None:
                         f"_headers CSP conflict with COEP/privacy policy: prohibited token {bad!r} in CSP"
                     )
             if readme_txt:
-                readme_csp = re.search(r"Strict CSP \(`_headers`\):\s*`([^`]+)`", readme_txt)
-                if readme_csp and readme_csp.group(1).strip() != csp_val:
+                readme_csp = re.search(r"Strict CSP \(`_headers`\)\*{0,2}:\s*`([^`]+)`", readme_txt)
+                if not readme_csp:
+                    errors.append(
+                        "README.md missing parseable Strict CSP (`_headers`) documentation line"
+                    )
+                elif readme_csp.group(1).strip() != csp_val:
                     errors.append(
                         "_headers Content-Security-Policy does not match Strict CSP documented in README.md"
                     )
@@ -747,12 +751,60 @@ def audit_headers_and_metadata(errors: list[str]) -> None:
         "llms.txt",
         "llms-full.txt",
         ".well-known/security.txt",
+        ".well-known/mta-sts.txt",
         "LICENSE",
         OG_IMAGE_PATH,
         "assets/img/apple-touch-icon.png",
     ):
         if not (SITE_ROOT / req_file).is_file():
             errors.append(f"Missing required metadata file: {req_file}")
+
+    security_txt_path = SITE_ROOT / ".well-known/security.txt"
+    if security_txt_path.is_file():
+        sec_txt = security_txt_path.read_text(encoding="utf-8")
+        if f"Canonical: {SITE_ORIGIN}/.well-known/security.txt" not in sec_txt:
+            errors.append(".well-known/security.txt missing canonical URL entry")
+        if not re.search(r"^Contact:\s*\S+", sec_txt, re.MULTILINE):
+            errors.append(".well-known/security.txt missing Contact field")
+        if not re.search(r"^Expires:\s*\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\s*$", sec_txt, re.MULTILINE):
+            errors.append(".well-known/security.txt missing valid UTC RFC 3339 Expires field")
+
+    mta_sts_path = SITE_ROOT / ".well-known/mta-sts.txt"
+    if mta_sts_path.is_file():
+        sts_lines = [line.strip() for line in mta_sts_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        if "version: STSv1" not in sts_lines:
+            errors.append(".well-known/mta-sts.txt missing 'version: STSv1'")
+        if not any(re.fullmatch(r"mode:\s*(?:testing|enforce|none)", ln) for ln in sts_lines):
+            errors.append(".well-known/mta-sts.txt missing valid 'mode:' (testing|enforce|none)")
+        if not any(re.fullmatch(r"mx:\s*[a-z0-9*.-]+", ln, re.IGNORECASE) for ln in sts_lines):
+            errors.append(".well-known/mta-sts.txt missing at least one 'mx:' host entry")
+        max_age_matches = [re.fullmatch(r"max_age:\s*(\d+)", ln) for ln in sts_lines]
+        max_ages = [int(m.group(1)) for m in max_age_matches if m]
+        if not max_ages or max_ages[0] <= 0:
+            errors.append(".well-known/mta-sts.txt missing positive integer 'max_age:'")
+
+    indexnow_keys = sorted(
+        p for p in SITE_ROOT.glob("*.txt") if re.fullmatch(r"[a-f0-9]{32}", p.stem)
+    )
+    if len(indexnow_keys) != 1:
+        errors.append(
+            f"Expected exactly 1 root 32-hex IndexNow key file (<key>.txt), found {len(indexnow_keys)}"
+        )
+    else:
+        key_file = indexnow_keys[0]
+        key_val = key_file.read_text(encoding="utf-8").strip()
+        if key_val != key_file.stem:
+            errors.append(
+                f"IndexNow key file {key_file.name} content does not match filename stem"
+            )
+        deploy_yml = SITE_ROOT / ".github/workflows/deploy.yml"
+        if deploy_yml.is_file():
+            deploy_txt = deploy_yml.read_text(encoding="utf-8")
+            for required_staged in (key_file.name, ".well-known/mta-sts.txt"):
+                if required_staged not in deploy_txt:
+                    errors.append(
+                        f".github/workflows/deploy.yml missing staging entry for {required_staged}"
+                    )
 
 
 def audit_protected_titles_and_encoding(errors: list[str]) -> None:

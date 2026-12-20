@@ -163,6 +163,8 @@
     });
   });
 
+  const copyTimers = new WeakMap();
+
   function fallbackCopy(text, btn) {
     const textarea = document.createElement("textarea");
     textarea.value = text;
@@ -170,23 +172,42 @@
     textarea.className = "sr-only";
     document.body.appendChild(textarea);
     textarea.select();
+    let copied = false;
     try {
-      document.execCommand("copy");
-      announceCopied(btn);
+      copied = Boolean(document.execCommand("copy"));
     } catch (_) {
-      btn.textContent = "Copy failed";
+      copied = false;
     }
     document.body.removeChild(textarea);
+    if (copied) {
+      announceCopied(btn);
+    } else {
+      announceCopyFailed(btn);
+    }
+  }
+
+  function setCopyStatus(btn, label, announcement) {
+    const original = btn.getAttribute("data-label") || "Copy";
+    const prevTimer = copyTimers.get(btn);
+    if (prevTimer) {
+      window.clearTimeout(prevTimer);
+    }
+    btn.textContent = label;
+    if (liveRegion) {
+      liveRegion.textContent = announcement;
+    }
+    const timerId = window.setTimeout(function () {
+      btn.textContent = original;
+      copyTimers.delete(btn);
+    }, 1800);
+    copyTimers.set(btn, timerId);
   }
 
   function announceCopied(btn) {
-    const original = btn.getAttribute("data-label") || "Copy";
-    btn.textContent = "Copied";
-    if (liveRegion) {
-      liveRegion.textContent = "Command copied to clipboard.";
-    }
-    window.setTimeout(function () {
-      btn.textContent = original;
-    }, 1800);
+    setCopyStatus(btn, "Copied", "Command copied to clipboard.");
+  }
+
+  function announceCopyFailed(btn) {
+    setCopyStatus(btn, "Copy failed", "Failed to copy command to clipboard.");
   }
 })();
