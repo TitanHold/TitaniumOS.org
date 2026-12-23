@@ -32,6 +32,51 @@ def _safe_site_path(raw_path: str) -> Path | None:
     return candidate
 
 
+def _has_control_chars(value: str) -> bool:
+    """Return True if value contains ASCII control characters (including CR, LF, NUL)."""
+    return any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in value)
+
+
+def _safe_redirect_location(raw_target: str) -> str | None:
+    """Validate and percent-encode a root-relative .html redirect Location, or return None."""
+    if _has_control_chars(raw_target) or raw_target.startswith("//"):
+        return None
+    parsed = urllib.parse.urlsplit(raw_target)
+    if parsed.scheme or parsed.netloc:
+        return None
+    raw_path = parsed.path
+    if not raw_path.startswith("/") or raw_path.startswith("//") or "\\" in raw_path:
+        return None
+    decoded_path = urllib.parse.unquote(raw_path)
+    if (
+        _has_control_chars(decoded_path)
+        or decoded_path.startswith("//")
+        or "\\" in decoded_path
+        or not decoded_path.endswith(".html")
+    ):
+        return None
+    parts = [part for part in decoded_path.split("/") if part]
+    if any(part in (".", "..") for part in parts):
+        return None
+    if decoded_path == "/index.html":
+        clean_path = "/"
+    else:
+        encoded_path = "/" + "/".join(urllib.parse.quote(part, safe="") for part in parts)
+        clean_path = encoded_path[: -len(".html")]
+    if not clean_path.startswith("/") or clean_path.startswith("//"):
+        return None
+    location = clean_path
+    if parsed.query:
+        decoded_query = urllib.parse.unquote(parsed.query)
+        if _has_control_chars(decoded_query):
+            return None
+        safe_query = urllib.parse.quote(parsed.query, safe="=&%+-._~")
+        location = f"{location}?{safe_query}"
+    # Strip CR/LF explicitly as defense-in-depth against HTTP response splitting.
+    location = location.replace("\r", "").replace("\n", "")
+    return location
+
+
 class PagesLikeHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, directory=str(SITE_ROOT), **kwargs)
@@ -45,7 +90,11 @@ class PagesLikeHandler(http.server.SimpleHTTPRequestHandler):
         return io.BytesIO(body)
 
     def send_head(self):  # noqa: D401
+        if _has_control_chars(self.path) or self.path.startswith("//"):
+            return self._send_404()
         parsed = urllib.parse.urlsplit(self.path)
+        if parsed.scheme or parsed.netloc or parsed.path.startswith("//"):
+            return self._send_404()
         path = parsed.path
         if path != "/":
             direct = _safe_site_path(path)
@@ -55,9 +104,9 @@ class PagesLikeHandler(http.server.SimpleHTTPRequestHandler):
             direct = SITE_ROOT
 
         if path.endswith(".html"):
-            target = "/" if path == "/index.html" else path[: -len(".html")]
-            if parsed.query:
-                target = f"{target}?{parsed.query}"
+            target = _safe_redirect_location(self.path)
+            if target is None:
+                return self._send_404()
             self.send_response(308)
             self.send_header("Location", target)
             self.end_headers()

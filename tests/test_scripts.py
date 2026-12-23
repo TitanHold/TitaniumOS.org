@@ -203,6 +203,56 @@ class TestServePreview(unittest.TestCase):
             status, _, _ = self._request("GET", bad_path)
             self.assertEqual(status, 404, f"Expected 404 for {bad_path}, got {status}")
 
+    def test_redirect_rejects_crlf_header_injection_and_open_redirects(self) -> None:
+        bad_targets = (
+            "/faq.html\r\nX-Injected: evil",
+            "/faq.html\nSet-Cookie: a=1",
+            "/faq.html?a=1\r\nX-Injected: evil",
+            "/faq.html%0d%0aX-Injected:evil",
+            "/faq.html?a=1%0d%0aX-Injected:evil",
+            "//evil.example/faq.html",
+            "///evil.example/faq.html",
+            "/%2f/evil.example/faq.html",
+            "/\\evil.example/faq.html",
+            "/%5cevil.example/faq.html",
+            "https://evil.example/faq.html",
+        )
+        for bad in bad_targets:
+            self.assertIsNone(
+                serve_mod._safe_redirect_location(bad),
+                f"Expected _safe_redirect_location to reject {bad!r}",
+            )
+
+        # Verify live HTTP server rejects encoded-slash, backslash, and encoded-CRLF targets with 404.
+        for wire_path in (
+            "/%2f/evil.example/faq.html",
+            "/%5cevil.example/faq.html",
+            "/faq.html%0d%0aX-Injected:evil",
+            "/faq.html?a=1%0d%0aX-Injected:evil",
+        ):
+            status, headers, _ = self._request("GET", wire_path)
+            self.assertEqual(status, 404, f"Expected 404 for {wire_path!r}, got {status}")
+            self.assertNotIn("location", headers)
+            self.assertNotIn("x-injected", headers)
+
+        # Protocol-relative request targets must never emit a protocol-relative Location header.
+        for proto_rel in ("//evil.example/faq.html", "///evil.example/faq.html"):
+            status, headers, _ = self._request("GET", proto_rel)
+            self.assertIn(status, (308, 404))
+            loc = headers.get("location", "")
+            self.assertFalse(
+                loc.startswith("//"),
+                f"Protocol-relative Location emitted for {proto_rel!r}: {loc!r}",
+            )
+
+        # Valid .html targets still produce properly encoded root-relative Location values.
+        self.assertEqual(serve_mod._safe_redirect_location("/faq.html"), "/faq")
+        self.assertEqual(serve_mod._safe_redirect_location("/index.html?v=1"), "/?v=1")
+        self.assertEqual(
+            serve_mod._safe_redirect_location("/faq.html?section=pqc"),
+            "/faq?section=pqc",
+        )
+
 
 class TestSubmitIndexNow(unittest.TestCase):
     def test_load_key_valid_and_invalid(self) -> None:
