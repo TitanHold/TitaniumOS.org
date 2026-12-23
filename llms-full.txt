@@ -5,7 +5,7 @@
 ## System Identity
 
 - **Project:** TitaniumOS (`amd64-generic` -> `amd64-titanium`), part of [TitanHold](https://titanhold.ca/)
-- **License:** MIT License (preserving upstream ChromiumOS / Chromium / Linux / BSD-3-Clause attributions; zero `GPL-3.0` initramfs frameworks, zero unsigned DKMS drivers, zero proprietary `Widevine` DRM blobs)
+- **License:** Apache-2.0 License (preserving upstream ChromiumOS / Chromium / Linux / BSD-3-Clause attributions; zero `GPL-3.0` initramfs frameworks, zero unsigned DKMS drivers, zero proprietary `Widevine` DRM blobs)
 - **Omaha App ID:** `{717A4105-A3D6-46E2-9E41-717A41050001}`
 - **Release Version Format:** `YYYY.MM.DD.RR`
 - **Source Repositories (SHA-256 Git, Git 2.41+):**
