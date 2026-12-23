@@ -17,6 +17,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     name: Deploy to Cloudflare Pages
+    environment: production
     timeout-minutes: 15
     permissions:
       contents: read
