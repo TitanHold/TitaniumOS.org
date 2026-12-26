@@ -123,6 +123,15 @@ class TestVerifySite(unittest.TestCase):
                 f"Expected IndexNow key mismatch error, got: {errors}",
             )
 
+    def test_inline_event_handler_and_traversal_rejected(self) -> None:
+        auditor = verify_site.PageAuditor()
+        auditor.feed('<button onclick="alert(1)">Go</button>')
+        auditor.close()
+        self.assertEqual(len(auditor.inline_event_attrs), 1)
+        self.assertEqual(auditor.inline_event_attrs[0][2], "onclick")
+        self.assertIsNone(verify_site.resolve_internal_path("/../README.md"))
+        self.assertIsNone(verify_site.resolve_internal_path("/%2e%2e/index"))
+
 
 class TestServePreview(unittest.TestCase):
     server: http.server.ThreadingHTTPServer
@@ -313,6 +322,36 @@ class TestSubmitIndexNow(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(len(calls), 1)
         mock_sleep.assert_not_called()
+
+    def test_endpoint_validation_no_redirect_and_closes_http_error(self) -> None:
+        import io
+        import urllib.error
+
+        for bad in (
+            "http://api.indexnow.org/indexnow",
+            "file:///etc/passwd",
+            "https://evil.example/indexnow",
+            "https://user:pass@api.indexnow.org/indexnow",
+        ):
+            with self.assertRaises(ValueError, msg=bad):
+                indexnow_mod.validate_endpoint(bad)
+        self.assertIsNone(
+            indexnow_mod._NoRedirectHandler().redirect_request(None, None, 307, "Temp", {}, "https://evil.example/")
+        )
+        closed = {"flag": False}
+
+        class TrackingHTTPError(urllib.error.HTTPError):
+            def close(self) -> None:
+                closed["flag"] = True
+                super().close()
+
+        err = TrackingHTTPError("https://api.indexnow.org/indexnow", 503, "Busy", hdrs=None, fp=io.BytesIO(b"busy"))
+        fake_opener = mock.Mock()
+        fake_opener.open.side_effect = err
+        with mock.patch.object(indexnow_mod, "_build_opener", return_value=fake_opener):
+            status, body = indexnow_mod.submit("https://api.indexnow.org/indexnow", {"host": "titaniumos.org"}, 5.0)
+        self.assertEqual((status, body), (503, "busy"))
+        self.assertTrue(closed["flag"])
 
 
 if __name__ == "__main__":
