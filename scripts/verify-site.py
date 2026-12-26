@@ -9,6 +9,7 @@ import sys
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote
 
 SITE_ROOT = Path(__file__).resolve().parent.parent
 
@@ -41,16 +42,28 @@ def resolve_internal_path(path: str) -> Path | None:
     """Map a root-relative URL path to the file Cloudflare Pages would serve, or None."""
     if not path.startswith("/"):
         return None
+    root_resolved = SITE_ROOT.resolve()
     if path == "/":
-        return SITE_ROOT / "index.html"
-    rel = path.lstrip("/")
+        idx = SITE_ROOT / "index.html"
+        return idx if idx.is_file() else None
+    rel = unquote(path).lstrip("/")
     direct = SITE_ROOT / rel
-    if direct.is_file():
-        return direct
+    try:
+        direct_resolved = direct.resolve()
+        if not direct_resolved.is_relative_to(root_resolved):
+            return None
+    except (OSError, ValueError):
+        return None
+    if direct_resolved.is_file():
+        return direct_resolved
     if not rel.endswith("/") and "." not in Path(rel).name:
         html = SITE_ROOT / f"{rel}.html"
-        if html.is_file():
-            return html
+        try:
+            html_resolved = html.resolve()
+            if html_resolved.is_relative_to(root_resolved) and html_resolved.is_file():
+                return html_resolved
+        except (OSError, ValueError):
+            return None
     return None
 
 VOID_TAGS = frozenset(
@@ -90,6 +103,7 @@ class PageAuditor(HTMLParser):
         self.json_ld_errors: list[str] = []
         self.json_ld_count = 0
         self.inline_style_attrs = 0
+        self.inline_event_attrs: list[tuple[int, str, str]] = []
         self.ids: set[str] = set()
         self.duplicate_ids: list[str] = []
         self.external_asset_refs: list[str] = []
@@ -125,8 +139,12 @@ class PageAuditor(HTMLParser):
                 self.duplicate_ids.append(f"#{el_id} (line {lineno})")
             self.ids.add(el_id)
 
-        if "style" in attr_map:
-            self.inline_style_attrs += 1
+        for attr_name, _ in attrs:
+            attr_l = attr_name.lower()
+            if attr_l == "style":
+                self.inline_style_attrs += 1
+            elif attr_l.startswith("on") and len(attr_l) > 2:
+                self.inline_event_attrs.append((lineno, tag_l, attr_l))
 
         classes = set((attr_map.get("class") or "").split())
 
@@ -431,6 +449,8 @@ def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
             errors.append(f"{rel}: missing <script type='application/ld+json'> structured data")
         if auditor.inline_style_attrs > 0:
             errors.append(f"{rel}: {auditor.inline_style_attrs} inline style= attribute(s) violate strict CSP")
+        for ev_line, ev_tag, ev_attr in auditor.inline_event_attrs:
+            errors.append(f"{rel}:{ev_line}: inline event handler '{ev_attr}' on <{ev_tag}> violates strict CSP")
         if auditor.missing_alt_imgs > 0:
             errors.append(f"{rel}: {auditor.missing_alt_imgs} <img> element(s) missing non-empty alt attribute")
         for ext in auditor.external_asset_refs:
