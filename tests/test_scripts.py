@@ -132,6 +132,20 @@ class TestVerifySite(unittest.TestCase):
         self.assertIsNone(verify_site.resolve_internal_path("/../README.md"))
         self.assertIsNone(verify_site.resolve_internal_path("/%2e%2e/index"))
 
+    def test_audit_css_requires_code_overflow_wrap(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            css_dir = root / "assets" / "css"
+            css_dir.mkdir(parents=True)
+            (css_dir / "titanium.css").write_text("code { font-size: 0.9em; }\n", encoding="utf-8")
+            errors: list[str] = []
+            with mock.patch.object(verify_site, "SITE_ROOT", root):
+                verify_site.audit_css(errors)
+            self.assertTrue(
+                any("overflow-wrap: anywhere" in e for e in errors),
+                f"Expected missing overflow-wrap error, got: {errors}",
+            )
+
 
 class TestServePreview(unittest.TestCase):
     server: http.server.ThreadingHTTPServer
