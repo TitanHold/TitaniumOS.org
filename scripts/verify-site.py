@@ -520,10 +520,15 @@ def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
         "four-patch",
         "five-patch",
         "11-patch",
+        "12-patch",
+        "12-Patch",
         "0001-0005",
         "0001\u20130005",
         "0001-0011",
         "0001\u20130011",
+        "0001-0012",
+        "0001\u20130012",
+        "<code>0001</code>&ndash;<code>0012</code>",
         "--bits 2048",
         "rsa-bits 2048",
         "hardened_malloc-13-r2",
@@ -542,17 +547,18 @@ def audit_html_and_links(errors: list[str]) -> tuple[set[str], dict[str, str]]:
         r"\bcrosvm\b[^.<]{0,300}(?:hardened_malloc|hardened-malloc)",
         re.IGNORECASE | re.DOTALL,
     )
-    for html_path in html_files:
-        text = html_path.read_text(encoding="utf-8")
+    for text_path in [*html_files, *(SITE_ROOT / p for p in ("llms.txt", "llms-full.txt") if (SITE_ROOT / p).is_file())]:
+        text = text_path.read_text(encoding="utf-8")
         for stale in forbidden_stale_claims:
             if stale in text:
-                errors.append(f"{html_path.name}: contains stale drifted claim {stale!r}")
-        plain_text = re.sub(r"<[^>]+>", " ", text)
-        for para in re.split(r"\n\s*\n", plain_text):
-            if hm_crosvm_re.search(para):
-                errors.append(
-                    f"{html_path.name}: stale claim associating 'crosvm' with hardened_malloc daemon preload"
-                )
+                errors.append(f"{text_path.name}: contains stale drifted claim {stale!r}")
+        if text_path.suffix == ".html":
+            plain_text = re.sub(r"<[^>]+>", " ", text)
+            for para in re.split(r"\n\s*\n", plain_text):
+                if hm_crosvm_re.search(para):
+                    errors.append(
+                        f"{text_path.name}: stale claim associating 'crosvm' with hardened_malloc daemon preload"
+                    )
 
     return found_names, page_canonicals
 

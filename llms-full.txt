@@ -16,7 +16,7 @@
 ## Four Defense-in-Depth Pillars
 
 1. **De-Googled Identity & Zero Telemetry:**
-   - Ordered 12-patch upstream ChromiumOS series (`patches/chromiumos/SERIES`: `0001`–`0012`), including offline OOBE local accounts (`0001`, `0008`), Offutt `update_engine` pinning (`0002`), NTS `chrony` (`0005`), UEFI `TPMA_NV_AUTHREAD` (`0011`), and `libhwsec` UEFI current-user PCR 11 (`0012`).
+   - Ordered 13-patch upstream ChromiumOS series (`patches/chromiumos/SERIES`: `0001`–`0013`), including offline OOBE local accounts & interactive local identity/PIN setup (`0001`, `0008`, `0013`), Offutt `update_engine` pinning (`0002`), NTS `chrony` (`0005`), UEFI `TPMA_NV_AUTHREAD` (`0011`), and `libhwsec` UEFI current-user PCR 11 (`0012`).
    - Masks telemetry/cloud services (`missive`, `featured`, `private_computing`, `drivefs`, `crash-reporter`, `google-breakpad`, `rlz`, `feedback`) and enforces pure TPM 2.0 (`-tpm tpm2 -tpm_dynamic`) local `cryptohome` vaults.
 2. **Kernel, Verified Boot & Memory Safety:**
    - Linux 6.6 LTS KSPP + GrapheneOS config fragment: `CONFIG_CFI_CLANG=y`, `CONFIG_LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY=y`, `CONFIG_MODULE_SIG_FORCE=y`, `INIT_ON_ALLOC/FREE`, hardened/randomized SLAB, `KFENCE`, Intel/AMD IOMMU with `efi=disable_early_pci_dma`, disabled 32-bit compat/staging/debugfs/kprobes/ftrace/io_uring/userfaultfd/kexec/BT/USB4.

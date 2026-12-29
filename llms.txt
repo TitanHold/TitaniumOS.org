@@ -7,7 +7,7 @@ Security-hardened, de-Googled fork of ChromiumOS (`amd64-generic` -> `amd64-tita
 ## Canonical Pages
 
 - [Overview](https://titaniumos.org/): Architecture summary, four defense-in-depth pillars, and target board identifiers (`amd64-titanium`, Omaha App ID `{717A4105-A3D6-46E2-9E41-717A41050001}`).
-- [Security Features](https://titaniumos.org/features): De-Googling, 12-patch upstream series (`0001`–`0012`), KSPP kernel fragment, `hardened_malloc` (10 core daemons), Chromium GN profile, and `nftables` VM isolation.
+- [Security Features](https://titaniumos.org/features): De-Googling, 13-patch upstream series (`0001`–`0013`), KSPP kernel fragment, `hardened_malloc` (10 core daemons), Chromium GN profile, and `nftables` VM isolation.
 - [Offutt Update Server](https://titaniumos.org/offutt): Schema v3 `SignedCatalogEnvelope`, v2 bound Ed25519 + NIST FIPS 204 ML-DSA-87 + RSA-4096 signatures, mandatory freshness attributes, and dual SHA-256 + SHA-512 verification.
 - [Titanium RoT (Planned Spec)](https://titaniumos.org/rot): Planned external open-source hardware Platform Root of Trust (`STM32H723` + SPI TPM 2.0 + USB HSM) for pre-boot SPI BIOS flash verification.
 - [Install & Verify](https://titaniumos.org/install): Hardware requirements, UEFI custom `PK`/`KEK`/`db` key enrollment, offline `offutt-ctl verify-payload` verification, and Hyper-V Gen 2 VHDX workflow.
