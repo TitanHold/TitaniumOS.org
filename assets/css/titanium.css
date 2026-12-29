@@ -134,6 +134,7 @@ code {
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.1em 0.38em;
+  overflow-wrap: anywhere;
 }
 
 pre code {
@@ -143,6 +144,7 @@ pre code {
   font-size: 0.875rem;
   line-height: 1.55;
   color: var(--ink-code);
+  overflow-wrap: normal;
 }
 
 img {

@@ -670,6 +670,12 @@ def audit_css(errors: list[str]) -> None:
             errors.append(f"{css.name}: external url() prohibited by privacy policy")
         if import_re.search(text):
             errors.append(f"{css.name}: @import prohibited; use local stylesheet directly")
+        if css.name == "titanium.css":
+            code_block = re.search(r"(?ms)^code\s*\{([^}]*)\}", text)
+            if not code_block or "overflow-wrap: anywhere" not in code_block.group(1):
+                errors.append(
+                    "titanium.css: inline `code` rule must include `overflow-wrap: anywhere` to prevent mobile horizontal overflow"
+                )
 
 
 def audit_headers_and_metadata(errors: list[str]) -> None:
