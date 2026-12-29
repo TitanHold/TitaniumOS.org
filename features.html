@@ -100,8 +100,9 @@
             <h3>Offline Local Cryptohome Accounts (Pure TPM 2.0)</h3>
             <p>
               During OOBE, <code>login_manager</code> passes <code>--disable-gaia-services</code>, <code>--disable-cloud-import</code>,
-              and <code>--disable-sync</code> (patches <code>0001</code> &amp; <code>0008</code>) while <code>cryptohome</code>
-              disables Gaia escrow factors and binds user vaults strictly to local passphrases and pure TPM 2.0 PCR
+              and <code>--disable-sync</code> (patches <code>0001</code> &amp; <code>0008</code>), while patch
+              <code>0013</code> replaces the Gaia webview with interactive offline local account provisioning and optional
+              TPM 2.0 PIN setup. <code>cryptohome</code> disables Gaia escrow factors and binds user vaults strictly to local passphrases and pure TPM 2.0 PCR
               measurements (<code>-tpm tpm2 -tpm_dynamic</code> in <code>profiles/base</code>). Patches
               <code>0011-vboot-tpm2-uefi-nvread-authread.patch</code> and
               <code>0012-libhwsec-tpm2-uefi-current-user-pcr11.patch</code> handle UEFI <code>TPMA_NV_AUTHREAD</code>

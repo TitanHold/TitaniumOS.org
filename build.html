@@ -171,8 +171,8 @@ repo sync -c --no-tags -j"$(nproc)"
           <code>build-image.sh</code> links <code>overlay-amd64-titanium</code>, selects <code>--profile</code>
           (<code>base</code> for production pure TPM 2.0 <code>-tpm tpm2 -tpm_dynamic</code>, <code>appliance</code> to
           omit KVM/<code>crosvm</code>, or <code>dev-autologin</code> for headless VM/CI testing only), optionally enables
-          <code>--hyperv</code> guest drivers and serial console, applies the <strong>12-patch series</strong> in
-          <code>patches/chromiumos/SERIES</code> (<code>0001</code>&ndash;<code>0012</code>), embeds only public
+          <code>--hyperv</code> guest drivers and serial console, applies the <strong>13-patch series</strong> in
+          <code>patches/chromiumos/SERIES</code> (<code>0001</code>&ndash;<code>0013</code>), embeds only public
           verification keys into <code>/usr/share/update_engine/</code>, signs UEFI <code>bootx64.efi</code>
           (<code>sbsign</code>/<code>sbverify</code>) and <code>vboot</code> <code>KERN-A</code>/<code>KERN-B</code>
           (<strong>RSA-8192 + SHA-512</strong>), enforces <code>--enable-rootfs-verification</code>
@@ -226,11 +226,11 @@ python3 src/overlays/overlay-amd64-titanium-repo/scripts/gcp/verify-kvm.py \
         <div class="grid-3">
           <div class="card">
             <span class="meta-tag">Rebase &amp; Manifests</span>
-            <h3>ChromiumOS Stable + 12-Patch Queue</h3>
+            <h3>ChromiumOS Stable + 13-Patch Queue</h3>
             <p>
               Production builds track upstream ChromiumOS <strong>Stable</strong> (<code>release-R&lt;M&gt;-&lt;P&gt;.B</code>
               / <code>stabilize-*</code> tags), snapshot exact commit hashes with <code>repo manifest -r</code>, and rebase
-              the 12-patch <code>patches/chromiumos/SERIES</code> (<code>0001</code>&ndash;<code>0012</code>) linearly via
+              the 13-patch <code>patches/chromiumos/SERIES</code> (<code>0001</code>&ndash;<code>0013</code>) linearly via
               <code>git rebase --onto</code> + <code>DRY_RUN=true apply-patches.sh</code>.
             </p>
           </div>
