@@ -24,6 +24,13 @@ Pages use extensionless URLs (`/faq`, `/features`), matching how Cloudflare Page
 
 Deploy directly as a static root on **Cloudflare Pages** (automatically enforces `_headers`) or **GitHub Pages** (`CNAME` configured for `titaniumos.org`).
 
+## Pure-Static Web & Python Verifier Best Practices
+
+- **100% Pure-Static Cloudflare Pages (Zero Compute):** This repository MUST remain pure static with zero `_worker.js`, zero `wrangler.*` (`wrangler.toml`, `wrangler.jsonc`, `wrangler.json`), and zero Pages Functions (`functions/`). `.github/workflows/deploy.yml` stages an explicit allowlist of static HTML pages, `assets/`, `_headers`, and discovery files (`robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt`, IndexNow key, `.well-known/security.txt`, `.well-known/mta-sts.txt`).
+- **Self-Only `_headers` & `COEP: require-corp`:** `_headers` pairs the `'self'`-only CSP above (zero `'unsafe-inline'` or `'unsafe-eval'`) with `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, HSTS preload, `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex, nofollow` on `*.pages.dev`. Never set `immutable` caching on unhashed `/assets/*` references; target `_headers` hardening adds explicit `style-src-attr 'none'`, `script-src-attr 'none'`, and `object-src 'none'` directives.
+- **HTML, CSS & SVG Verification Standards:** Run `py scripts/verify-site.py` (or `python3 scripts/verify-site.py`) and `py -m unittest discover -s tests -v` before committing to enforce balanced HTML5 tags, extensionless canonical/sitemap parity, zero inline scripts/styles/event handlers, accessible tables, safe SVG XML, and BOM-free UTF-8 with Unix LF (`\n`). Target CI quality gates add The Nu Html Checker (`vnu`) or `HTMLHint` for HTML5/ARIA validation and **Stylelint** (`stylelint-config-standard`) for `assets/css/*.css`.
+- **Python Verifier & Workflow Hardening:** Standardize **`ruff`** (`ruff check` + `ruff format --check`) across `scripts/*.py` and `tests/*.py`, and run **`zizmor`** static workflow auditing across `.github/workflows/*.yml` alongside full-SHA pinned GitHub Actions.
+
 ## License
 
 MIT License — see [LICENSE](LICENSE).
