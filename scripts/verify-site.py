@@ -697,10 +697,13 @@ def audit_headers_and_metadata(errors: list[str]) -> None:
         required_snippets = [
             "Content-Security-Policy: default-src 'none'",
             "script-src 'self'",
+            "script-src-attr 'none'",
             "style-src 'self'",
+            "style-src-attr 'none'",
             "img-src 'self'",
             "font-src 'self'",
             "connect-src 'self'",
+            "object-src 'none'",
             "Strict-Transport-Security:",
             "X-Content-Type-Options: nosniff",
             "X-Frame-Options: DENY",
